@@ -5,6 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>EcoRead — Kitob</title>
+
   <style>
     body {
       margin: 0;
@@ -13,6 +14,7 @@
       background: #f2f8f4;
       color: #173b2b;
     }
+
     main {
       max-width: 800px;
       margin: 30px auto;
@@ -20,21 +22,76 @@
       padding: 25px;
       border-radius: 15px;
     }
+
     img {
       width: 180px;
       max-width: 100%;
       border-radius: 10px;
     }
+
     h1, h2 { color: #176b45; }
+
     .test {
-      padding: 15px;
-      margin: 12px 0;
+      padding: 18px;
+      margin: 15px 0;
       background: #f2f8f4;
       border-radius: 10px;
     }
+
+    .test-button {
+      width: 100%;
+      text-align: left;
+      border: none;
+      background: #e1f1e7;
+      color: #176b45;
+      padding: 15px;
+      border-radius: 8px;
+      font-size: 17px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .question {
+      background: white;
+      padding: 15px;
+      margin-top: 15px;
+      border-radius: 10px;
+      border: 1px solid #dce9df;
+    }
+
+    .answer {
+      display: block;
+      padding: 10px;
+      margin: 8px 0;
+      background: #f2f8f4;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .answer input {
+      margin-right: 8px;
+    }
+
+    .submit-button {
+      background: #176b45;
+      color: white;
+      border: none;
+      padding: 13px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 15px;
+    }
+
+    .result {
+      font-weight: bold;
+      margin-top: 15px;
+      font-size: 18px;
+    }
+
     a { color: #176b45; }
   </style>
 </head>
+
 <body>
   <main>
     <a href="books.html">← Kutubxonaga qaytish</a>
@@ -49,9 +106,16 @@
 
     function safe(value) {
       return String(value ?? "").replace(/[&<>"']/g, c => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;",
-        '"': "&quot;", "'": "&#39;"
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
       })[c]);
+    }
+
+    function formatDate(value) {
+      return new Date(value).toLocaleString("uz-UZ");
     }
 
     async function loadBook() {
@@ -73,8 +137,9 @@
 
         const { data: tests, error: testError } = await supabaseClient
           .from("tests")
-          .select("id, title, deadline")
-          .eq("book_id", id);
+          .select("id, title, deadline, questions")
+          .eq("book_id", id)
+          .order("id");
 
         if (testError) throw testError;
 
@@ -95,16 +160,119 @@
           return;
         }
 
-        testContainer.innerHTML = tests.map(test => `
-          <div class="test">
-            <strong>${safe(test.title)}</strong>
-            <p>Muddati: ${safe(test.deadline)}</p>
-          </div>
-        `).join("");
+        tests.forEach(test => {
+          const testBox = document.createElement("div");
+          testBox.className = "test";
+
+          const button = document.createElement("button");
+          button.className = "test-button";
+          button.textContent = test.title;
+
+          const deadline = document.createElement("p");
+          deadline.textContent = "Muddati: " + formatDate(test.deadline);
+
+          const quizArea = document.createElement("div");
+          quizArea.hidden = true;
+
+          button.addEventListener("click", () => {
+            quizArea.hidden = !quizArea.hidden;
+          });
+
+          if (new Date(test.deadline) <= new Date()) {
+            quizArea.textContent = "Bu testning muddati tugagan.";
+          } else {
+            showQuestions(test, quizArea);
+          }
+
+          testBox.appendChild(button);
+          testBox.appendChild(deadline);
+          testBox.appendChild(quizArea);
+          testContainer.appendChild(testBox);
+        });
 
       } catch (error) {
         content.textContent = "Xatolik: " + error.message;
       }
+    }
+
+    function showQuestions(test, container) {
+      const questions = Array.isArray(test.questions)
+        ? test.questions
+        : [];
+
+      if (questions.length === 0) {
+        container.textContent = "Bu testda savollar yo‘q.";
+        return;
+      }
+
+      const form = document.createElement("form");
+
+      questions.forEach((question, index) => {
+        const questionBox = document.createElement("div");
+        questionBox.className = "question";
+
+        const title = document.createElement("h3");
+        title.textContent = `${index + 1}. ${question.question}`;
+        questionBox.appendChild(title);
+
+        question.options.forEach((option, optionIndex) => {
+          const label = document.createElement("label");
+          label.className = "answer";
+
+          const radio = document.createElement("input");
+          radio.type = "radio";
+          radio.name = `question-${index}`;
+          radio.value = optionIndex;
+          radio.required = true;
+
+          label.appendChild(radio);
+          label.appendChild(document.createTextNode(
+            String.fromCharCode(65 + optionIndex) + ") " + option
+          ));
+
+          questionBox.appendChild(label);
+        });
+
+        form.appendChild(questionBox);
+      });
+
+      const submit = document.createElement("button");
+      submit.type = "submit";
+      submit.className = "submit-button";
+      submit.textContent = "Testni yakunlash";
+
+      form.appendChild(submit);
+
+      const result = document.createElement("p");
+      result.className = "result";
+
+      form.addEventListener("submit", event => {
+        event.preventDefault();
+
+        let correct = 0;
+
+        questions.forEach((question, index) => {
+          const selected = form.querySelector(
+            `input[name="question-${index}"]:checked`
+          );
+
+          if (selected && Number(selected.value) === Number(question.answer)) {
+            correct++;
+          }
+        });
+
+        const percentage = Math.round(
+          correct / questions.length * 100
+        );
+
+        result.textContent =
+          `Natija: ${correct}/${questions.length} ta to‘g‘ri. ${percentage}%`;
+
+        submit.disabled = true;
+      });
+
+      container.appendChild(form);
+      container.appendChild(result);
     }
 
     loadBook();
