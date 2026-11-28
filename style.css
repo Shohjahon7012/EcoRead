@@ -697,3 +697,165 @@ footer small {
     padding: 10px 8px;
   }
   }
+
+/* =====================================
+   ECOREAD — STUDENT DASHBOARD
+===================================== */
+
+body > header {
+  background: linear-gradient(135deg, #0b5038, #13845a);
+  color: white;
+  padding: 42px 7%;
+  box-shadow: 0 8px 30px rgba(11, 80, 56, 0.15);
+}
+
+body > header h1 {
+  color: white;
+  font-size: 36px;
+  font-weight: 900;
+  letter-spacing: -1px;
+}
+
+body > header p {
+  color: #d9f3e5;
+  margin-top: 5px;
+}
+
+.dashboard-container {
+  max-width: 1150px;
+  margin: 35px auto;
+  padding: 20px;
+}
+
+body .dashboard-card {
+  background: white;
+  padding: 27px;
+  border: 1px solid #e5eee8;
+  border-radius: 20px;
+  box-shadow: 0 8px 28px rgba(16, 44, 34, 0.06);
+  transition: 0.25s ease;
+}
+
+body .dashboard-card h2 {
+  color: #102c22;
+  margin-bottom: 12px;
+  font-size: 21px;
+}
+
+body .dashboard-card p {
+  color: #718078;
+  line-height: 1.8;
+}
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+  margin: 25px 0;
+}
+
+body .dashboard-grid .dashboard-card {
+  min-height: 190px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+body .dashboard-grid .dashboard-card a {
+  display: inline-block;
+  margin-top: auto;
+  padding-top: 18px;
+  color: #13845a;
+  font-weight: 800;
+  transition: 0.2s;
+}
+
+body .dashboard-grid .dashboard-card a:hover {
+  color: #0b5038;
+  transform: translateX(4px);
+}
+
+body .dashboard-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 15px 35px rgba(16, 44, 34, 0.10);
+}
+
+body .notification-item,
+body .result-item {
+  background: #f5f9f6;
+  border: 1px solid #e5eee8;
+  padding: 18px;
+  margin: 13px 0;
+  border-radius: 14px;
+}
+
+body .notification-item h3,
+body .result-item h3 {
+  color: #102c22;
+  margin-bottom: 8px;
+}
+
+body .notification-item button {
+  background: #13845a;
+  color: white;
+  border: none;
+  border-radius: 9px;
+  padding: 10px 16px;
+  margin-top: 12px;
+  font-weight: 700;
+}
+
+body .notification-item button:hover {
+  background: #0b5038;
+}
+
+#ecoCoins {
+  color: #13845a;
+  font-size: 32px;
+  font-weight: 900;
+  padding: 10px 0;
+}
+
+body .logout-button {
+  background: #dc5353;
+  color: white;
+  border: none;
+  padding: 13px 22px;
+  border-radius: 11px;
+  font-weight: 700;
+  transition: 0.2s;
+}
+
+body .logout-button:hover {
+  background: #b93636;
+  transform: translateY(-2px);
+}
+
+@media (max-width: 750px) {
+  .dashboard-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  body > header {
+    padding: 32px 6%;
+  }
+}
+
+@media (max-width: 520px) {
+  .dashboard-container {
+    padding: 14px;
+    margin: 20px auto;
+  }
+
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+
+  body .dashboard-card {
+    padding: 21px;
+  }
+
+  body > header h1 {
+    font-size: 30px;
+  }
+}
