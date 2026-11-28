@@ -51,9 +51,9 @@
 <body>
 
 <script>
-if (sessionStorage.getItem("userRole") !== "teacher") {
-  location.href = "login.html";
-}
+  if (sessionStorage.getItem("userRole") !== "teacher") {
+    location.href = "login.html";
+  }
 </script>
 
 <header>
@@ -134,7 +134,6 @@ if (sessionStorage.getItem("userRole") !== "teacher") {
     <p id="status"></p>
   </section>
 
-  <!-- YANGI: OYLIK REYTING -->
   <section class="card">
     <h2>🏆 O‘quvchilar reytingi</h2>
     <p class="muted">
@@ -146,9 +145,9 @@ if (sessionStorage.getItem("userRole") !== "teacher") {
     <select id="rankingTests" multiple size="5">
       <option value="">Testlar yuklanmoqda...</option>
     </select>
+
     <p class="small-note">
-      Bir nechta testni tanlash uchun telefon yoki kompyuteringizdagi
-      ko‘p tanlash imkoniyatidan foydalaning. Test tanlamasangiz,
+      Bir nechta testni tanlash mumkin. Test tanlamasangiz,
       barcha testlar hisobga olinadi.
     </p>
 
@@ -201,11 +200,22 @@ let tests = [];
 let books = [];
 
 let currentRanking = [];
+let currentRankingFilter = null;
 let rankingAwarded = false;
 
 function showError(element, error) {
-  element.textContent = "Xatolik: " + error.message;
+  element.textContent = "Xatolik: " + (error.message || error);
   element.className = "error-text";
+}
+
+function resetRanking() {
+  currentRanking = [];
+  currentRankingFilter = null;
+  rankingAwarded = false;
+  document.getElementById("rankingResults").innerHTML = "";
+  document.getElementById("awardSection").classList.add("hidden");
+  document.getElementById("rankingStatus").textContent =
+    "Tanlov o‘zgardi. Reytingni qayta hisoblang.";
 }
 
 async function loadBooks() {
@@ -484,7 +494,6 @@ document.getElementById("addQuestion").addEventListener("click", () => {
     return;
   }
 
-  // correctAnswer nomi yangi book.html bilan mos bo‘lishi uchun
   questions.push({
     question,
     options,
@@ -546,14 +555,17 @@ document.getElementById("createTest").addEventListener("click", async () => {
   questionList.innerHTML = "";
   questionCount.textContent = "0";
 
-  const { data: updatedTests } = await supabaseClient
+  const { data: updatedTests, error: testsError } = await supabaseClient
     .from("tests")
     .select("id, title, book_id");
 
-  if (updatedTests) {
-    tests = updatedTests;
-    renderRankingTestOptions();
+  if (testsError) {
+    showError(statusText, testsError);
+    return;
   }
+
+  tests = updatedTests || [];
+  renderRankingTestOptions();
 });
 
 // REYTINGNI HISOBLASH
@@ -567,13 +579,15 @@ document.getElementById("calculateRanking")
       document.getElementById("rankingTests").selectedOptions
     )
       .map(option => Number(option.value))
-      .filter(id => Number.isFinite(id) && id > 0);
+      .filter(id => Number.isFinite(id) && id > 0)
+      .sort((a, b) => a - b);
 
     const startValue = document.getElementById("rankingStart").value;
     const endValue = document.getElementById("rankingEnd").value;
 
     if (startValue && endValue && startValue > endValue) {
-      status.textContent = "Boshlanish sanasi tugash sanasidan keyin bo‘lishi mumkin emas.";
+      status.textContent =
+        "Boshlanish sanasi tugash sanasidan keyin bo‘lishi mumkin emas.";
       return;
     }
 
@@ -581,7 +595,6 @@ document.getElementById("calculateRanking")
       ? new Date(startValue + "T00:00:00").toISOString()
       : null;
 
-    // Tugash sanasini ham to‘liq qamrab olish uchun keyingi kun boshlanishi
     const endDate = endValue
       ? new Date(
           new Date(endValue + "T00:00:00").getTime() + 86400000
@@ -592,15 +605,18 @@ document.getElementById("calculateRanking")
     output.innerHTML = "";
     awardSection.classList.add("hidden");
     currentRanking = [];
+    currentRankingFilter = null;
     rankingAwarded = false;
+
+    const filter = {
+      p_test_ids: selectedTests.length ? selectedTests : null,
+      p_start: startDate,
+      p_end: endDate
+    };
 
     const { data, error } = await supabaseClient.rpc(
       "get_teacher_ranking",
-      {
-        p_test_ids: selectedTests.length ? selectedTests : null,
-        p_start: startDate,
-        p_end: endDate
-      }
+      filter
     );
 
     if (error) {
@@ -609,9 +625,11 @@ document.getElementById("calculateRanking")
     }
 
     currentRanking = data || [];
+    currentRankingFilter = filter;
 
     if (currentRanking.length === 0) {
-      status.textContent = "Tanlangan shartlar bo‘yicha natijalar topilmadi.";
+      status.textContent =
+        "Tanlangan shartlar bo‘yicha natijalar topilmadi.";
       return;
     }
 
@@ -630,7 +648,8 @@ document.getElementById("calculateRanking")
 
       const name = document.createElement("p");
       name.textContent =
-        student.full_name + " (" + (student.class_name || "Sinf ko‘rsatilmagan") + ")";
+        student.full_name + " (" +
+        (student.class_name || "Sinf ko‘rsatilmagan") + ")";
 
       const details = document.createElement("p");
       details.className = "muted";
@@ -669,26 +688,94 @@ document.getElementById("calculateRanking")
     }
   });
 
-// ECOCOIN BERISH
+// TANLOV O‘ZGARSA, ESKI REYTINGNI BEKOR QILISH
+document.getElementById("rankingTests")
+  .addEventListener("change", resetRanking);
+
+document.getElementById("rankingStart")
+  .addEventListener("change", resetRanking);
+
+document.getElementById("rankingEnd")
+  .addEventListener("change", resetRanking)
+  document.getElementById("rankingEnd")
+  .addEventListener("change", resetRanking);
+
+// ECOCOIN BERISH — YANGI XAVFSIZ RPC
 document.getElementById("awardCoins")
   .addEventListener("click", async () => {
     const button = document.getElementById("awardCoins");
     const status = document.getElementById("rankingStatus");
 
-    if (rankingAwarded || currentRanking.length === 0) {
+    if (
+      rankingAwarded ||
+      currentRanking.length === 0 ||
+      !currentRankingFilter
+    ) {
       return;
     }
 
-    const awards = currentRanking
-      .filter(student => Number(student.suggested_eco_coin) > 0)
-      .map(student => ({
-        student_id: Number(student.student_id),
-        amount: Number(student.suggested_eco_coin)
-      }));
+    const paidCandidates = currentRanking.filter(
+      student => Number(student.suggested_eco_coin) > 0
+    );
 
-    if (awards.length === 0) {
+    if (paidCandidates.length === 0) {
       status.textContent = "EcoCoin berish uchun o‘quvchi mavjud emas.";
       return;
     }
 
- 
+    const totalCoins = paidCandidates.reduce(
+      (sum, student) => sum + Number(student.suggested_eco_coin), 0
+    );
+
+    const confirmed = confirm(
+      paidCandidates.length + " nafar o‘quvchiga jami " +
+      totalCoins + " EcoCoin berilsinmi?\n\n" +
+      "Bu amalni bir xil reyting uchun takrorlab bo‘lmaydi."
+    );
+
+    if (!confirmed) return;
+
+    button.disabled = true;
+    button.textContent = "EcoCoin berilmoqda...";
+    status.textContent = "Mukofotlar Supabase orqali berilmoqda...";
+
+    const { data, error } = await supabaseClient.rpc(
+      "award_top_three_eco_coins",
+      {
+        p_title: "EcoRead reyting mukofoti",
+        p_test_ids: currentRankingFilter.p_test_ids,
+        p_start: currentRankingFilter.p_start,
+        p_end: currentRankingFilter.p_end
+      }
+    );
+
+    if (error) {
+      showError(status, error);
+      button.disabled = false;
+      button.textContent = "EcoCoin berish";
+      return;
+    }
+
+    rankingAwarded = true;
+    button.textContent = "EcoCoin berildi";
+    status.textContent =
+      "Muvaffaqiyatli! Mukofotlar berildi. Reyting ID: " + data;
+    status.className = "success-text";
+  });
+
+// QIDIRUV VA YOPISH
+document.getElementById("studentSearch")
+  .addEventListener("input", renderStudents);
+
+document.getElementById("closeStats")
+  .addEventListener("click", () => {
+    document.getElementById("studentStats").classList.add("hidden");
+  });
+
+// BOSHLANG‘ICH YUKLASH
+loadBooks();
+loadStudentsAndResults();
+</script>
+
+</body>
+</html>
