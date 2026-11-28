@@ -1,53 +1,78 @@
+
 <!DOCTYPE html>
 <html lang="uz">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>EcoRead — Bellashuvlar</title>
+  <title>EcoRead — Multiplayer</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <h1>EcoRead</h1>
-    <p>Do‘stlaringiz bilan bilim bellashuvi!</p>
-  </header>
 
-  <main>
-    <section class="card">
-      <h2>Yangi bellashuv</h2>
-      <input
-        type="text"
-        id="opponentId"
-        placeholder="Raqib o‘quvchi ID raqami"
-      >
-      <select id="challengeBook">
-        <option value="">Kitobni tanlang</option>
-      </select>
-      <button type="button" id="sendChallenge">
-        Bellashuvga chaqirish
-      </button>
-      <p id="challengeMessage"></p>
-    </section>
+<header>
+  <h1>EcoRead</h1>
+  <p>Do‘stlaring bilan bilim bellashuvi!</p>
+</header>
 
-    <section class="card">
-      <h2>Kelgan takliflar</h2>
-      <div id="incomingChallenges">
-        <p>Hozircha takliflar mavjud emas.</p>
-      </div>
-    </section>
+<main>
+  <section class="card">
+    <h2>Yangi xona yaratish</h2>
 
-    <section class="card">
-      <h2>Faol bellashuvlar</h2>
-      <div id="activeChallenges">
-        <p>Hozircha faol bellashuv yo‘q.</p>
-      </div>
-    </section>
+    <select id="roomTest">
+      <option value="">Testni tanlang</option>
+    </select>
 
-    <a href="dashboard.html">Kabinetga qaytish</a>
-  </main>
+    <select id="maxPlayers">
+      <option value="2">2 o‘quvchi</option>
+      <option value="5">5 o‘quvchi</option>
+      <option value="10">10 o‘quvchi</option>
+      <option value="20">20 o‘quvchi</option>
+      <option value="48" selected>48 o‘quvchi</option>
+    </select>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <button id="createRoom">Xona yaratish</button>
+    <p id="createMessage"></p>
+  </section>
+
+  <section class="card">
+    <h2>Xonaga qo‘shilish</h2>
+    <input id="roomCode" placeholder="Xona kodini kiriting">
+    <button id="joinRoom">Xonaga kirish</button>
+    <p id="joinMessage"></p>
+  </section>
+
+  <section class="card" id="roomPanel" hidden>
+    <h2>Xona</h2>
+    <h3 id="roomCodeDisplay"></h3>
+    <p id="roomStatus">Kutilyapti...</p>
+
+    <h3>Qatnashchilar</h3>
+    <div id="playersList"></div>
+
+    <button id="readyButton">Tayyor</button>
+    <button id="startButton" hidden>Bellashuvni boshlash</button>
+
+    <div id="gamePanel" hidden>
+      <h2 id="questionText"></h2>
+      <div id="answerOptions"></div>
+      <p id="answerMessage"></p>
+      <button id="nextQuestion" hidden>Keyingi savol</button>
+    </div>
+
+    <button id="finishButton" hidden>Bellashuvni tugatish</button>
+
+    <div id="resultsPanel" hidden>
+      <h2>Yakuniy natijalar</h2>
+      <div id="resultsList"></div>
+    </div>
+  </section>
+
+  <a href="dashboard.html">Kabinetga qaytish</a>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="script.js"></script>
+
 </body>
 </html>
