@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="uz">
 <head>
@@ -5,6 +6,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>EcoRead — Reyting</title>
   <link rel="stylesheet" href="style.css">
+  <style>
+    .leaderboard-card { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    th, td { padding: 13px; text-align: left; border-bottom: 1px solid #ddd; }
+    th { background: #f2f5f3; }
+    .rank { font-weight: bold; }
+    .first { background: #fff5d6; }
+    .second { background: #f1f1f1; }
+    .third { background: #f9eadf; }
+    #leaderboardStatus { margin: 15px 0; }
+  </style>
 </head>
 <body>
   <header>
@@ -13,32 +25,84 @@
   </header>
 
   <main>
-    <section class="card">
+    <section class="card leaderboard-card">
       <h2>Oylik reyting</h2>
       <p>Bu oy eng yuqori natija ko‘rsatgan o‘quvchilar:</p>
+
+      <p id="leaderboardStatus">Reyting yuklanmoqda...</p>
 
       <table>
         <thead>
           <tr>
             <th>O‘rin</th>
             <th>O‘quvchi</th>
+            <th>Sinf</th>
             <th>O‘rtacha natija</th>
+            <th>Testlar</th>
             <th>EcoCoin</th>
           </tr>
         </thead>
-        <tbody id="leaderboardBody">
-          <tr>
-            <td colspan="4">Hozircha reyting ma’lumotlari yo‘q.</td>
-          </tr>
-        </tbody>
+        <tbody id="leaderboardBody"></tbody>
       </table>
     </section>
 
     <a href="dashboard.html">Kabinetga qaytish</a>
   </main>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-config.js"></script>
-<script src="script.js"></script>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="script.js"></script>
+
+  <script>
+    async function loadLeaderboard() {
+      const body = document.getElementById("leaderboardBody");
+      const status = document.getElementById("leaderboardStatus");
+
+      const { data, error } = await supabaseClient.rpc(
+        "get_monthly_leaderboard"
+      );
+
+      if (error) {
+        status.textContent = "Xatolik: " + error.message;
+        return;
+      }
+
+      body.innerHTML = "";
+
+      if (!data || data.length === 0) {
+        status.textContent = "Bu oy uchun reyting ma’lumotlari hali yo‘q.";
+        return;
+      }
+
+      status.textContent = "Reyting muvaffaqiyatli yuklandi.";
+
+      data.forEach((student, index) => {
+        const row = document.createElement("tr");
+
+        if (index === 0) row.className = "first";
+        if (index === 1) row.className = "second";
+        if (index === 2) row.className = "third";
+
+        const values = [
+          index + 1,
+          student.full_name,
+          student.class_name || "—",
+          Number(student.average_percentage).toFixed(1) + "%",
+          student.tests_count,
+          student.eco_coin
+        ];
+
+        values.forEach(value => {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          row.appendChild(cell);
+        });
+
+        body.appendChild(row);
+      });
+    }
+
+    loadLeaderboard();
+  </script>
 </body>
 </html>
