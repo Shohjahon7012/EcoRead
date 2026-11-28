@@ -5,73 +5,239 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>EcoRead — Kutubxona</title>
+  <link rel="stylesheet" href="style.css">
+
   <style>
-    * { box-sizing: border-box; }
     body {
+      min-height: 100vh;
+      background: #f3f8f5;
+      color: #102c22;
+    }
+
+    .library-page {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 45px 24px 70px;
+    }
+
+    .library-hero {
+      background: linear-gradient(135deg, #0b5038, #13845a);
+      color: white;
+      padding: 42px;
+      border-radius: 24px;
+      margin-bottom: 30px;
+      box-shadow: 0 15px 35px rgba(11, 80, 56, .13);
+    }
+
+    .library-label {
+      display: inline-block;
+      color: #c8f1d9;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      margin-bottom: 13px;
+    }
+
+    .library-hero h1 {
+      color: white;
+      font-size: clamp(28px, 5vw, 42px);
+      margin: 0 0 12px;
+    }
+
+    .library-hero p {
+      color: #e0f2e7;
+      line-height: 1.7;
       margin: 0;
-      padding: 25px;
-      font-family: Arial, sans-serif;
-      background: #f2f8f4;
+    }
+
+    .library-tools {
+      background: white;
+      padding: 22px;
+      border: 1px solid #e3eee7;
+      border-radius: 18px;
+      display: grid;
+      grid-template-columns: 1fr 260px;
+      gap: 14px;
+      margin-bottom: 22px;
+      box-shadow: 0 5px 20px rgba(16, 44, 34, .04);
+    }
+
+    .library-tools input,
+    .library-tools select {
+      width: 100%;
+      min-width: 0;
+      padding: 15px 17px;
+      border: 1px solid #dce9e0;
+      border-radius: 11px;
+      background: #f9fcfa;
       color: #173b2b;
-    }
-    header { text-align: center; margin-bottom: 30px; }
-    h1 { color: #176b45; }
-    .filters {
-      max-width: 900px;
-      margin: 0 auto 25px;
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    input, select {
-      flex: 1;
-      min-width: 200px;
-      padding: 13px;
-      border: 1px solid #cbded1;
-      border-radius: 9px;
       font-size: 15px;
+      outline: none;
+      transition: .2s;
+    }
+
+    .library-tools input:focus,
+    .library-tools select:focus {
+      border-color: #13845a;
+      box-shadow: 0 0 0 3px rgba(19, 132, 90, .10);
       background: white;
     }
+
+    .library-status {
+      color: #718078;
+      font-size: 14px;
+      font-weight: 700;
+      margin: 25px 2px 18px;
+    }
+
     #books {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-      gap: 20px;
-      max-width: 1100px;
-      margin: auto;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 22px;
     }
+
     .book {
+      min-width: 0;
       background: white;
-      border-radius: 14px;
-      padding: 18px;
-      box-shadow: 0 3px 12px #00000012;
+      border: 1px solid #e5eee8;
+      border-radius: 18px;
+      padding: 17px;
+      box-shadow: 0 6px 22px rgba(16, 44, 34, .05);
+      cursor: pointer;
+      transition: transform .25s, box-shadow .25s, border-color .25s;
+      display: flex;
+      flex-direction: column;
     }
+
+    .book:hover {
+      transform: translateY(-6px);
+      border-color: #b7ddc5;
+      box-shadow: 0 16px 32px rgba(16, 44, 34, .10);
+    }
+
     .book img {
+      display: block;
       width: 100%;
-      height: 190px;
+      height: 230px;
       object-fit: cover;
-      border-radius: 9px;
+      border-radius: 12px;
+      background: #edf5ef;
+      margin-bottom: 17px;
     }
-    .book h3 { color: #176b45; }
-    .category { color: #54816a; font-size: 14px; }
-    #status { text-align: center; margin: 25px; }
+
+    .book h3 {
+      color: #102c22;
+      font-size: 19px;
+      line-height: 1.4;
+      margin: 0 0 10px;
+    }
+
+    .book p {
+      color: #718078;
+      font-size: 14px;
+      line-height: 1.65;
+      margin: 6px 0;
+    }
+
+    .book .category {
+      display: inline-block;
+      align-self: flex-start;
+      background: #e8f6ee;
+      color: #13845a;
+      border-radius: 20px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 800;
+      margin: 8px 0;
+    }
+
+    .book .book-open {
+      color: #13845a;
+      font-weight: 800;
+      margin-top: auto;
+      padding-top: 15px;
+    }
+
+    .library-empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 55px 20px;
+      background: white;
+      border: 1px solid #e5eee8;
+      border-radius: 18px;
+      color: #718078;
+    }
+
+    .library-empty strong {
+      display: block;
+      color: #102c22;
+      font-size: 19px;
+      margin-bottom: 8px;
+    }
+
+    @media (max-width: 850px) {
+      #books {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .library-tools {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .library-page {
+        padding: 22px 14px 45px;
+      }
+
+      .library-hero {
+        padding: 28px 22px;
+        border-radius: 18px;
+      }
+
+      .library-tools {
+        padding: 15px;
+      }
+
+      #books {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+
+      .book img {
+        height: 250px;
+      }
+    }
   </style>
 </head>
+
 <body>
-  <header>
-    <h1>EcoRead kutubxonasi</h1>
-    <p>O‘zingizga yoqqan kitobni toping</p>
-  </header>
+  <main class="library-page">
 
-  <section class="filters">
-    <input id="search" type="search"
-      placeholder="Kitob nomi yoki kitob muallifi...">
-    <select id="category">
-      <option value="">Barcha kategoriyalar</option>
-    </select>
-  </section>
+    <header class="library-hero">
+      <span class="library-label">ECOREAD KUTUBXONASI</span>
+      <h1>Bilim sari bir qadam.</h1>
+      <p>O‘zingizga yoqqan kitobni toping, mutolaa qiling va yangi bilimlarni kashf eting.</p>
+    </header>
 
-  <p id="status">Kitoblar yuklanmoqda...</p>
-  <main id="books"></main>
+    <section class="library-tools">
+      <input
+        id="search"
+        type="search"
+        placeholder="🔍 Kitob nomi yoki muallifini qidiring..."
+        aria-label="Kitob qidirish"
+      >
+
+      <select id="category" aria-label="Kategoriyani tanlash">
+        <option value="">Barcha kategoriyalar</option>
+      </select>
+    </section>
+
+    <p id="status" class="library-status">Kitoblar yuklanmoqda...</p>
+
+    <section id="books" aria-live="polite"></section>
+
+  </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
@@ -96,8 +262,8 @@
 
       const filtered = allBooks.filter(book => {
         const matchesSearch =
-          (book.title || "").toLowerCase().includes(search) ||
-          (book.author || "").toLowerCase().includes(search);
+          String(book.title || "").toLowerCase().includes(search) ||
+          String(book.author || "").toLowerCase().includes(search);
 
         const matchesCategory =
           !category || book.category === category;
@@ -112,19 +278,31 @@
         ? filtered.length + " ta kitob topildi."
         : "Kitob topilmadi.";
 
-      container.innerHTML = filtered.map(book => `
-  <article class="book"
-    onclick="window.location.href='book.html?id=${encodeURIComponent(book.id)}'"
-    style="cursor:pointer">
+      if (!filtered.length) {
+        container.innerHTML = `
+          <div class="library-empty">
+            <strong>📚 Kitob topilmadi</strong>
+            Boshqa nom yoki kategoriyani qidirib ko‘ring.
+          </div>
+        `;
+        return;
+      }
 
-    ${book.cover_url ? `<img src="${escapeHTML(book.cover_url)}" alt="Kitob muqovasi">` : ""}
-    <h3>${escapeHTML(book.title)}</h3>
-    <p><strong>Muallif:</strong> ${escapeHTML(book.author)}</p>
-    <p class="category">${escapeHTML(book.category)}</p>
-    <p>${escapeHTML(book.description)}</p>
-    <p style="color:#176b45;font-weight:bold">Kitobni ochish →</p>
-  </article>
-`).join("");
+      container.innerHTML = filtered.map(book => `
+        <article class="book"
+          onclick="window.location.href='book.html?id=${encodeURIComponent(book.id)}'">
+
+          ${book.cover_url
+            ? `<img src="${escapeHTML(book.cover_url)}" alt="Kitob muqovasi" loading="lazy">`
+            : ""}
+
+          <h3>${escapeHTML(book.title)}</h3>
+          <p><strong>Muallif:</strong> ${escapeHTML(book.author)}</p>
+          <span class="category">${escapeHTML(book.category)}</span>
+          <p>${escapeHTML(book.description)}</p>
+          <p class="book-open">Kitobni ochish →</p>
+        </article>
+      `).join("");
     }
 
     async function loadBooks() {
@@ -153,6 +331,7 @@
         });
 
         displayBooks();
+
       } catch (error) {
         status.textContent = "Xatolik: " + error.message;
       }
