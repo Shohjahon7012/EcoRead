@@ -6,7 +6,8 @@ const mp = {
   questions: [],
   questionIndex: 0,
   answered: false,
-  timer: null
+  timer: null,
+  resultsLoaded: false
 };
 
 const mpEl = id => document.getElementById(id);
@@ -17,7 +18,7 @@ function mpMessage(id, message) {
 
 async function mpInit() {
   if (typeof supabaseClient === "undefined") {
-    alert("Supabase ulanishi topilmadi. supabase-config.js ni tekshiring.");
+    alert("Supabase ulanishi topilmadi.");
     return;
   }
 
@@ -78,23 +79,24 @@ async function mpCreateRoom() {
 
   mpEl("createRoom").disabled = true;
 
-  const { data, error } = await supabaseClient.rpc(
-    "create_game_room",
-    {
-      p_test_id: testId,
-      p_max_players: maxPlayers
-    }
-  );
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      "create_game_room",
+      {
+        p_test_id: testId,
+        p_max_players: maxPlayers
+      }
+    );
 
-  mpEl("createRoom").disabled = false;
+    if (error) throw error;
 
-  if (error) {
+    await mpOpenRoom(data);
+    mpMessage("createMessage", "Xona muvaffaqiyatli yaratildi!");
+  } catch (error) {
     mpMessage("createMessage", "Xatolik: " + error.message);
-    return;
+  } finally {
+    mpEl("createRoom").disabled = false;
   }
-
-  await mpOpenRoom(data);
-  mpMessage("createMessage", "Xona muvaffaqiyatli yaratildi!");
 }
 
 async function mpJoinRoom() {
@@ -107,20 +109,21 @@ async function mpJoinRoom() {
 
   mpEl("joinRoom").disabled = true;
 
-  const { data, error } = await supabaseClient.rpc(
-    "join_game_room",
-    { p_room_code: code }
-  );
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      "join_game_room",
+      { p_room_code: code }
+    );
 
-  mpEl("joinRoom").disabled = false;
+    if (error) throw error;
 
-  if (error) {
+    await mpOpenRoom(data);
+    mpMessage("joinMessage", "Xonaga muvaffaqiyatli qo‘shildingiz!");
+  } catch (error) {
     mpMessage("joinMessage", "Xatolik: " + error.message);
-    return;
+  } finally {
+    mpEl("joinRoom").disabled = false;
   }
-
-  await mpOpenRoom(data);
-  mpMessage("joinMessage", "Xonaga muvaffaqiyatli qo‘shildingiz!");
 }
 
 async function mpOpenRoom(roomId) {
@@ -128,6 +131,7 @@ async function mpOpenRoom(roomId) {
   mp.questionIndex = 0;
   mp.questions = [];
   mp.answered = false;
+  mp.resultsLoaded = false;
 
   mpEl("roomPanel").hidden = false;
   mpEl("gamePanel").hidden = true;
@@ -149,7 +153,7 @@ async function mpRefreshRoom() {
   );
 
   if (error) {
-    mpMessage("roomStatus", error.message);
+    mpMessage("roomStatus", "Xatolik: " + error.message);
     return;
   }
 
@@ -165,7 +169,7 @@ async function mpRefreshRoom() {
 
   mpRenderPlayers(data.players || []);
 
-  const isHost = data.host_id === mp.studentId;
+  const isHost = String(data.host_id) === String(mp.studentId);
 
   mpEl("readyButton").hidden = data.status !== "waiting";
   mpEl("startButton").hidden =
@@ -183,7 +187,10 @@ async function mpRefreshRoom() {
     mpEl("readyButton").hidden = true;
     mpEl("startButton").hidden = true;
     mpEl("finishButton").hidden = true;
-    await mpLoadResults();
+
+    if (!mp.resultsLoaded) {
+      await mpLoadResults();
+    }
   }
 }
 
@@ -210,10 +217,12 @@ async function mpToggleReady() {
   if (!mp.room) return;
 
   const me = (mp.room.players || []).find(
-    p => p.student_id === mp.studentId
+    p => String(p.student_id) === String(mp.studentId)
   );
 
   if (!me) return;
+
+  mpEl("readyButton").disabled = true;
 
   const { error } = await supabaseClient.rpc(
     "set_room_ready",
@@ -222,6 +231,8 @@ async function mpToggleReady() {
       p_ready: !me.is_ready
     }
   );
+
+  mpEl("readyButton").disabled = false;
 
   if (error) {
     alert(error.message);
@@ -232,10 +243,14 @@ async function mpToggleReady() {
 }
 
 async function mpStartRoom() {
+  mpEl("startButton").disabled = true;
+
   const { error } = await supabaseClient.rpc(
     "start_game_room",
     { p_room_id: mp.roomId }
   );
+
+  mpEl("startButton").disabled = false;
 
   if (error) {
     alert(error.message);
@@ -243,13 +258,15 @@ async function mpStartRoom() {
   }
 
   mp.questionIndex = 0;
+  mp.questions = [];
+  mp.answered = false;
+
   await mpRefreshRoom();
 }
 
 async function mpLoadQuestions() {
   if (mp.questions.length > 0) {
     mpEl("gamePanel").hidden = false;
-    mpShowQuestion();
     return;
   }
 
@@ -275,7 +292,12 @@ function mpShowQuestion() {
 
     mpEl("answerOptions").innerHTML = "";
     mpEl("nextQuestion").hidden = true;
-    mpMessage("answerMessage", "Xona egasi bellashuvni yakunlashini kuting.");
+
+    mpMessage(
+      "answerMessage",
+      "Xona egasi bellashuvni yakunlashini kuting."
+    );
+
     return;
   }
 
@@ -338,6 +360,8 @@ async function mpSubmitAnswer(answerIndex, selectedButton) {
 }
 
 function mpNextQuestion() {
+  if (!mp.answered) return;
+
   mp.questionIndex++;
   mpShowQuestion();
 }
@@ -345,10 +369,14 @@ function mpNextQuestion() {
 async function mpFinishRoom() {
   if (!confirm("Bellashuvni yakunlaysizmi?")) return;
 
+  mpEl("finishButton").disabled = true;
+
   const { error } = await supabaseClient.rpc(
     "finish_game_room",
     { p_room_id: mp.roomId }
   );
+
+  mpEl("finishButton").disabled = false;
 
   if (error) {
     alert(error.message);
@@ -365,7 +393,7 @@ async function mpLoadResults() {
   );
 
   if (error) {
-    mpMessage("roomStatus", error.message);
+    mpMessage("roomStatus", "Natijalarni olishda xatolik: " + error.message);
     return;
   }
 
@@ -383,6 +411,7 @@ async function mpLoadResults() {
     container.appendChild(item);
   });
 
+  mp.resultsLoaded = true;
   mpEl("resultsPanel").hidden = false;
 }
 
@@ -394,4 +423,4 @@ mpEl("nextQuestion").addEventListener("click", mpNextQuestion);
 mpEl("finishButton").addEventListener("click", mpFinishRoom);
 
 mpInit();
-                         
+      
