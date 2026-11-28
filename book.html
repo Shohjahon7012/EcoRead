@@ -195,7 +195,7 @@
       }
     }
 
-    function showQuestions(test, container) {
+    async function showQuestions(test, container) {
       const questions = Array.isArray(test.questions)
         ? test.questions
         : [];
@@ -246,29 +246,88 @@
       const result = document.createElement("p");
       result.className = "result";
 
-      form.addEventListener("submit", event => {
+      form.addEventListener("submit", async (event) => {
         event.preventDefault();
 
-        let correct = 0;
+        submit.disabled = true;
+        result.textContent = "Natija saqlanmoqda...";
 
-        questions.forEach((question, index) => {
-          const selected = form.querySelector(
-            `input[name="question-${index}"]:checked`
+        try {
+          const { data: authData, error: authError } =
+            await supabaseClient.auth.getUser();
+
+          if (authError || !authData.user) {
+            throw new Error("Hisobga qayta kirishingiz kerak.");
+          }
+
+          const savedStudent = JSON.parse(
+            sessionStorage.getItem("student") || "null"
           );
 
-          if (selected && Number(selected.value) === Number(question.answer)) {
-            correct++;
+          if (!savedStudent) {
+            throw new Error("O‘quvchi ma’lumoti topilmadi.");
           }
-        });
 
-        const percentage = Math.round(
-          correct / questions.length * 100
-        );
+          const { data: student, error: studentError } =
+            await supabaseClient
+              .from("Students")
+              .select("id, student_code")
+              .eq("user_id", authData.user.id)
+              .eq("student_code", savedStudent.student_code)
+              .maybeSingle();
 
-        result.textContent =
-          `Natija: ${correct}/${questions.length} ta to‘g‘ri. ${percentage}%`;
+          if (studentError || !student) {
+            throw new Error("O‘quvchi hisobi tasdiqlanmadi.");
+          }
 
-        submit.disabled = true;
+          let correct = 0;
+          const answers = [];
+
+          questions.forEach((question, index) => {
+            const selected = form.querySelector(
+              `input[name="question-${index}"]:checked`
+            );
+
+            const selectedAnswer = selected
+              ? Number(selected.value)
+              : null;
+
+            answers.push({
+              question_index: index,
+              selected_answer: selectedAnswer
+            });
+
+            if (
+              selectedAnswer !== null &&
+              selectedAnswer === Number(question.answer)
+            ) {
+              correct++;
+            }
+          });
+
+          const percentage = Math.round(
+            correct / questions.length * 100
+          );
+
+          const { error: saveError } = await supabaseClient
+            .from("Results")
+            .insert({
+              student_id: student.id,
+              test_id: test.id,
+              score: correct,
+              percentage: percentage,
+              answers: answers
+            });
+
+          if (saveError) throw saveError;
+
+          result.textContent =
+            `Natija: ${correct}/${questions.length} ta to‘g‘ri. ${percentage}% — Natija saqlandi!`;
+
+        } catch (error) {
+          result.textContent = "Xatolik: " + error.message;
+          submit.disabled = false;
+        }
       });
 
       container.appendChild(form);
