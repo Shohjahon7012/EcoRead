@@ -113,14 +113,18 @@
         : "Kitob topilmadi.";
 
       container.innerHTML = filtered.map(book => `
-        <article class="book">
-          ${book.cover_url ? `<img src="${escapeHTML(book.cover_url)}" alt="Kitob muqovasi">` : ""}
-          <h3>${escapeHTML(book.title)}</h3>
-          <p><strong>Muallif:</strong> ${escapeHTML(book.author)}</p>
-          <p class="category">${escapeHTML(book.category)}</p>
-          <p>${escapeHTML(book.description)}</p>
-        </article>
-      `).join("");
+  <article class="book"
+    onclick="window.location.href='book.html?id=${encodeURIComponent(book.id)}'"
+    style="cursor:pointer">
+
+    ${book.cover_url ? `<img src="${escapeHTML(book.cover_url)}" alt="Kitob muqovasi">` : ""}
+    <h3>${escapeHTML(book.title)}</h3>
+    <p><strong>Muallif:</strong> ${escapeHTML(book.author)}</p>
+    <p class="category">${escapeHTML(book.category)}</p>
+    <p>${escapeHTML(book.description)}</p>
+    <p style="color:#176b45;font-weight:bold">Kitobni ochish →</p>
+  </article>
+`).join("");
     }
 
     async function loadBooks() {
