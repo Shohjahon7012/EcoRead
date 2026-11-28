@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EcoRead — Kitoblar</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>EcoRead</h1>
+    <p>Kitoblar kutubxonasi</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Kitoblarni qidirish</h2>
+      <input
+        type="search"
+        id="searchInput"
+        placeholder="Kitob yoki muallif nomini yozing..."
+      >
+      <select id="categoryFilter">
+        <option value="">Barcha kategoriyalar</option>
+        <option value="Badiiy">Badiiy</option>
+        <option value="Fantastika">Fantastika</option>
+        <option value="Tarixiy">Tarixiy</option>
+        <option value="Ilmiy">Ilmiy</option>
+        <option value="Romantika">Romantika</option>
+      </select>
+    </section>
+
+    <section id="bookList">
+      <article class="card">
+        <h3>Kitoblar tez orada qo‘shiladi</h3>
+        <p>O‘qituvchi tomonidan belgilangan kitoblar shu yerda ko‘rinadi.</p>
+      </article>
+    </section>
+
+    <a href="dashboard.html">Kabinetga qaytish</a>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
