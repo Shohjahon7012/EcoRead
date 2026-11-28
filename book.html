@@ -51,6 +51,11 @@
       cursor: pointer;
     }
 
+    .test-button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
     .question {
       background: white;
       padding: 15px;
@@ -68,9 +73,7 @@
       cursor: pointer;
     }
 
-    .answer input {
-      margin-right: 8px;
-    }
+    .answer input { margin-right: 8px; }
 
     .submit-button {
       background: #176b45;
@@ -82,10 +85,23 @@
       margin-top: 15px;
     }
 
+    .submit-button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
     .result {
       font-weight: bold;
       margin-top: 15px;
       font-size: 18px;
+    }
+
+    .completed {
+      background: #e1f1e7;
+      border: 1px solid #9ac9a8;
+      padding: 15px;
+      border-radius: 10px;
+      margin-top: 12px;
     }
 
     a { color: #176b45; }
@@ -115,7 +131,7 @@
     }
 
     function formatDate(value) {
-      return new Date(value).toLocaleString("uz-UZ");
+      return value ? new Date(value).toLocaleString("uz-UZ") : "Noma’lum";
     }
 
     async function loadBook() {
@@ -127,6 +143,30 @@
       }
 
       try {
+        const { data: authData, error: authError } =
+          await supabaseClient.auth.getUser();
+
+        if (authError) throw authError;
+        if (!authData.user) throw new Error("Iltimos, tizimga qayta kiring.");
+
+        const savedStudent = JSON.parse(
+          sessionStorage.getItem("student") || "null"
+        );
+
+        if (!savedStudent) {
+          throw new Error("O‘quvchi ma’lumoti topilmadi.");
+        }
+
+        const { data: student, error: studentError } =
+          await supabaseClient
+            .from("Students")
+            .select("id")
+            .eq("user_id", authData.user.id)
+            .eq("student_code", savedStudent.student_code)
+            .single();
+
+        if (studentError) throw studentError;
+
         const { data: book, error } = await supabaseClient
           .from("books")
           .select("*")
@@ -142,6 +182,20 @@
           .order("id");
 
         if (testError) throw testError;
+
+        const testIds = (tests || []).map(t => t.id);
+        let results = [];
+
+        if (testIds.length > 0) {
+          const { data, error: resultsError } = await supabaseClient
+            .from("Results")
+            .select("test_id, score, percentage, completed_at")
+            .eq("student_id", student.id)
+            .in("test_id", testIds);
+
+          if (resultsError) throw resultsError;
+          results = data || [];
+        }
 
         content.innerHTML = `
           ${book.cover_url ? `<img src="${safe(book.cover_url)}" alt="Kitob muqovasi">` : ""}
@@ -174,14 +228,31 @@
           const quizArea = document.createElement("div");
           quizArea.hidden = true;
 
-          button.addEventListener("click", () => {
-            quizArea.hidden = !quizArea.hidden;
-          });
+          const previousResult = results.find(
+            r => String(r.test_id) === String(test.id)
+          );
 
-          if (new Date(test.deadline) <= new Date()) {
+          if (previousResult) {
+            button.disabled = true;
+
+            quizArea.hidden = false;
+            quizArea.innerHTML = `
+              <div class="completed">
+                <h3>✅ Siz bu testni avval topshirgansiz!</h3>
+                <p>To‘g‘ri javoblar: ${safe(previousResult.score)}</p>
+                <p>Natijangiz: ${safe(previousResult.percentage)}%</p>
+                <p>Topshirilgan vaqt: ${formatDate(previousResult.completed_at)}</p>
+              </div>
+            `;
+          } else if (test.deadline && new Date(test.deadline) <= new Date()) {
+            button.disabled = true;
             quizArea.textContent = "Bu testning muddati tugagan.";
           } else {
-            showQuestions(test, quizArea);
+            button.addEventListener("click", () => {
+              quizArea.hidden = !quizArea.hidden;
+            });
+
+            showQuestions(test, quizArea, student);
           }
 
           testBox.appendChild(button);
@@ -191,11 +262,12 @@
         });
 
       } catch (error) {
+        console.error(error);
         content.textContent = "Xatolik: " + error.message;
       }
     }
 
-    async function showQuestions(test, container) {
+    async function showQuestions(test, container, student) {
       const questions = Array.isArray(test.questions)
         ? test.questions
         : [];
@@ -240,48 +312,24 @@
       submit.type = "submit";
       submit.className = "submit-button";
       submit.textContent = "Testni yakunlash";
-
       form.appendChild(submit);
 
       const result = document.createElement("p");
       result.className = "result";
 
-      form.addEventListener("submit", async (event) => {
+      let submitting = false;
+
+      form.addEventListener("submit", async event => {
         event.preventDefault();
 
+        if (submitting) return;
+        submitting = true;
         submit.disabled = true;
         result.textContent = "Natija saqlanmoqda...";
 
         try {
-          const { data: authData, error: authError } =
-            await supabaseClient.auth.getUser();
-
-          if (authError || !authData.user) {
-            throw new Error("Hisobga qayta kirishingiz kerak.");
-          }
-
-          const savedStudent = JSON.parse(
-            sessionStorage.getItem("student") || "null"
-          );
-
-          if (!savedStudent) {
-            throw new Error("O‘quvchi ma’lumoti topilmadi.");
-          }
-
-          const { data: student, error: studentError } =
-            await supabaseClient
-              .from("Students")
-              .select("id, student_code")
-              .eq("user_id", authData.user.id)
-              .eq("student_code", savedStudent.student_code)
-              .maybeSingle();
-
-          if (studentError || !student) {
-            throw new Error("O‘quvchi hisobi tasdiqlanmadi.");
-          }
-
-          let correct = 0;
           const answers = [];
+          let correct = 0;
 
           questions.forEach((question, index) => {
             const selected = form.querySelector(
@@ -315,17 +363,33 @@
               student_id: student.id,
               test_id: test.id,
               score: correct,
-              percentage: percentage,
-              answers: answers
+              percentage,
+              answers
             });
 
-          if (saveError) throw saveError;
+          if (saveError) {
+            if (saveError.code === "23505") {
+              result.textContent = "Siz bu testni avval topshirgansiz!";
+              form.remove();
+              return;
+            }
+
+            throw saveError;
+          }
 
           result.textContent =
             `Natija: ${correct}/${questions.length} ta to‘g‘ri. ${percentage}% — Natija saqlandi!`;
 
+          form.remove();
+
+          const completed = document.createElement("div");
+          completed.className = "completed";
+          completed.textContent = "✅ Test muvaffaqiyatli topshirildi. Bu testni qayta ishlay olmaysiz.";
+          container.appendChild(completed);
+
         } catch (error) {
           result.textContent = "Xatolik: " + error.message;
+          submitting = false;
           submit.disabled = false;
         }
       });
