@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="uz">
 <head>
@@ -5,6 +6,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>EcoRead — O‘qituvchi paneli</title>
   <link rel="stylesheet" href="style.css">
+  <style>
+    .card { margin-bottom: 24px; padding: 20px; }
+    .card input, .card select {
+      display: block;
+      width: 100%;
+      margin: 10px 0;
+      padding: 12px;
+      box-sizing: border-box;
+    }
+    .question-box {
+      border: 1px solid #ddd;
+      padding: 15px;
+      border-radius: 10px;
+      margin: 15px 0;
+    }
+    .question-list {
+      padding-left: 20px;
+    }
+    button {
+      cursor: pointer;
+      padding: 12px 18px;
+      margin-top: 8px;
+    }
+    #status {
+      margin: 15px 0;
+      font-weight: bold;
+    }
+  </style>
 </head>
 <body>
   <header>
@@ -35,9 +64,49 @@
 
     <section class="card">
       <h2>Test yaratish</h2>
-      <input type="text" placeholder="Test nomi">
-      <input type="datetime-local">
-      <button type="button">Test yaratish</button>
+
+      <label>Kitobni tanlang:</label>
+      <select id="bookSelect">
+        <option value="">Kitoblar yuklanmoqda...</option>
+      </select>
+
+      <label>Test nomi:</label>
+      <input id="testTitle" type="text" placeholder="Masalan: 1-bob testi">
+
+      <label>Testning oxirgi muddati:</label>
+      <input id="deadline" type="datetime-local">
+
+      <div class="question-box">
+        <h3>Yangi savol</h3>
+
+        <input id="questionText" type="text" placeholder="Savol matni">
+
+        <input id="optionA" type="text" placeholder="A javob">
+        <input id="optionB" type="text" placeholder="B javob">
+        <input id="optionC" type="text" placeholder="C javob">
+        <input id="optionD" type="text" placeholder="D javob">
+
+        <label>To‘g‘ri javob:</label>
+        <select id="correctAnswer">
+          <option value="0">A</option>
+          <option value="1">B</option>
+          <option value="2">C</option>
+          <option value="3">D</option>
+        </select>
+
+        <button type="button" id="addQuestion">
+          Savolni qo‘shish
+        </button>
+      </div>
+
+      <h3>Qo‘shilgan savollar: <span id="questionCount">0</span></h3>
+      <ol id="questionList" class="question-list"></ol>
+
+      <button type="button" id="createTest">
+        Testni saqlash
+      </button>
+
+      <p id="status"></p>
     </section>
 
     <section class="card">
@@ -47,8 +116,126 @@
 
     <a href="index.html">Bosh sahifaga qaytish</a>
   </main>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-config.js"></script>
-<script src="script.js"></script>
+  <script src="supabase-config.js"></script>
+  <script src="script.js"></script>
+
+  <script>
+    const bookSelect = document.getElementById("bookSelect");
+    const questionList = document.getElementById("questionList");
+    const questionCount = document.getElementById("questionCount");
+    const statusText = document.getElementById("status");
+
+    let questions = [];
+
+    async function loadBooks() {
+      const { data, error } = await supabaseClient
+        .from("books")
+        .select("id, title")
+        .order("id");
+
+      if (error) {
+        bookSelect.innerHTML = '<option value="">Kitoblarni yuklashda xato</option>';
+        statusText.textContent = "Xato: " + error.message;
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        bookSelect.innerHTML = '<option value="">Hali kitob yo‘q</option>';
+        return;
+      }
+
+      bookSelect.innerHTML = '<option value="">Kitobni tanlang</option>';
+
+      data.forEach(book => {
+        const option = document.createElement("option");
+        option.value = book.id;
+        option.textContent = book.title;
+        bookSelect.appendChild(option);
+      });
+    }
+
+    document.getElementById("addQuestion").addEventListener("click", () => {
+      const question = document.getElementById("questionText").value.trim();
+
+      const options = [
+        document.getElementById("optionA").value.trim(),
+        document.getElementById("optionB").value.trim(),
+        document.getElementById("optionC").value.trim(),
+        document.getElementById("optionD").value.trim()
+      ];
+
+      const answer = Number(document.getElementById("correctAnswer").value);
+
+      if (!question || options.some(option => !option)) {
+        alert("Savol va barcha 4 ta javob variantini to‘ldir!");
+        return;
+      }
+
+      questions.push({
+        question: question,
+        options: options,
+        answer: answer
+      });
+
+      questionCount.textContent = questions.length;
+
+      const item = document.createElement("li");
+      item.textContent = question;
+      questionList.appendChild(item);
+
+      document.getElementById("questionText").value = "";
+      ["optionA", "optionB", "optionC", "optionD"].forEach(id => {
+        document.getElementById(id).value = "";
+      });
+
+      document.getElementById("correctAnswer").value = "0";
+    });
+
+    document.getElementById("createTest").addEventListener("click", async () => {
+      const bookId = bookSelect.value;
+      const title = document.getElementById("testTitle").value.trim();
+      const deadlineValue = document.getElementById("deadline").value;
+
+      if (!bookId || !title || !deadlineValue || questions.length === 0) {
+        alert("Kitob, test nomi, muddat va kamida bitta savol kerak!");
+        return;
+      }
+
+      const deadline = new Date(deadlineValue);
+
+      if (deadline <= new Date()) {
+        alert("Test muddati kelajakdagi vaqt bo‘lishi kerak!");
+        return;
+      }
+
+      statusText.textContent = "Test saqlanmoqda...";
+
+      const { error } = await supabaseClient
+        .from("tests")
+        .insert([{
+          book_id: Number(bookId),
+          title: title,
+          questions: questions,
+          deadline: deadline.toISOString()
+        }]);
+
+      if (error) {
+        statusText.textContent = "Xatolik: " + error.message;
+        return;
+      }
+
+      statusText.textContent = "Test muvaffaqiyatli saqlandi!";
+
+      document.getElementById("testTitle").value = "";
+      document.getElementById("deadline").value = "";
+      questions = [];
+      questionList.innerHTML = "";
+      questionCount.textContent = "0";
+    });
+
+    loadBooks();
+  </script>
 </body>
 </html>
