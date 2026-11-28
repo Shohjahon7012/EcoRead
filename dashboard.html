@@ -38,7 +38,7 @@
 
     <section class="card">
       <h2>🪙 EcoCoin</h2>
-      <p id="ecoCoins">0 EcoCoin</p>
+      <p id="ecoCoins">Balans yuklanmoqda...</p>
     </section>
 
     <button onclick="logout()">Chiqish</button>
@@ -49,6 +49,24 @@
   <script src="script.js"></script>
 
   <script>
+    async function loadMyEcoCoins() {
+      const coinElement = document.getElementById("ecoCoins");
+
+      try {
+        const { data, error } = await supabaseClient.rpc(
+          "get_my_eco_coin_balance"
+        );
+
+        if (error) throw error;
+
+        coinElement.textContent = "🪙 " + (data ?? 0) + " EcoCoin";
+
+      } catch (error) {
+        console.error("EcoCoin yuklash xatosi:", error);
+        coinElement.textContent = "EcoCoin yuklanmadi.";
+      }
+    }
+
     async function loadMyResults() {
       const container = document.getElementById("myResults");
 
@@ -165,6 +183,7 @@
     }
 
     loadMyResults();
+    loadMyEcoCoins();
   </script>
 </body>
 </html>
