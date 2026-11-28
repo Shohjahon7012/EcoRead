@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EcoRead — Kirish</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>EcoRead</h1>
+    <p>Bilim sari birinchi qadam!</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Hisobingizga kiring</h2>
+      <form id="loginForm">
+        <label for="studentCode">O‘quvchi ID raqami</label>
+        <input id="studentCode" type="text" required
+          placeholder="ID raqamingizni kiriting">
+        <button type="submit">Kirish</button>
+      </form>
+      <p id="loginMessage"></p>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+  <script>
+    document.getElementById("loginForm").addEventListener("submit", function(event) {
+      event.preventDefault();
+      const code = document.getElementById("studentCode").value;
+
+      if (login(code)) {
+        document.getElementById("loginMessage").textContent =
+          "Kirish so‘rovi qabul qilindi. Login tizimi hali server bilan ulanmagan.";
+      }
+    });
+  </script>
+</body>
+</html>
