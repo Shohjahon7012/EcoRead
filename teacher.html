@@ -6,32 +6,48 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>EcoRead — O‘qituvchi paneli</title>
   <link rel="stylesheet" href="style.css">
+
   <style>
     .card { margin-bottom: 24px; padding: 20px; }
-    .card input, .card select {
+
+    .card input, .card select, .card textarea {
       display: block;
       width: 100%;
       margin: 10px 0;
       padding: 12px;
       box-sizing: border-box;
     }
+
+    .card textarea {
+      min-height: 110px;
+      resize: vertical;
+    }
+
     .question-box, .student-item, .result-item, .ranking-item {
       border: 1px solid #ddd;
       padding: 15px;
       border-radius: 10px;
       margin: 12px 0;
     }
+
     .question-list { padding-left: 20px; }
+
     button {
       cursor: pointer;
       padding: 12px 18px;
       margin-top: 8px;
     }
+
     #status, #bookStatus, #studentStatus,
-    #rankingStatus { margin: 15px 0; font-weight: bold; }
+    #rankingStatus, #notificationStatus {
+      margin: 15px 0;
+      font-weight: bold;
+    }
+
     .student-item button { margin-right: 8px; }
     .muted { color: #666; }
     .hidden { display: none; }
+
     .ranking-item {
       display: flex;
       justify-content: space-between;
@@ -39,6 +55,7 @@
       flex-wrap: wrap;
       gap: 10px;
     }
+
     .rank-number { font-size: 20px; font-weight: bold; }
     .coin-text { font-weight: bold; }
     .filter-label { display: block; margin-top: 14px; }
@@ -48,6 +65,7 @@
     .small-note { font-size: 13px; color: #666; }
   </style>
 </head>
+
 <body>
 
 <script>
@@ -77,8 +95,42 @@
     <button type="button" id="closeStats">Yopish</button>
   </section>
 
+  <!-- BILDIRISHNOMA YUBORISH -->
+  <section class="card">
+    <h2>🔔 Bildirishnoma yuborish</h2>
+
+    <p class="muted">
+      Barcha o‘quvchilarga yoki alohida bir o‘quvchiga xabar yuboring.
+    </p>
+
+    <label for="notificationTarget">Kimga yuboriladi?</label>
+    <select id="notificationTarget">
+      <option value="all">Barcha o‘quvchilar</option>
+    </select>
+
+    <label for="notificationTitle">Xabar sarlavhasi:</label>
+    <input
+      id="notificationTitle"
+      type="text"
+      placeholder="Masalan: Yangi test e'lon qilindi"
+    >
+
+    <label for="notificationMessage">Xabar matni:</label>
+    <textarea
+      id="notificationMessage"
+      placeholder="Bildirishnoma matnini yozing..."
+    ></textarea>
+
+    <button type="button" id="sendNotification">
+      Bildirishnomani yuborish
+    </button>
+
+    <p id="notificationStatus"></p>
+  </section>
+
   <section class="card">
     <h2>Kitob qo‘shish</h2>
+
     <input id="bookTitle" type="text" placeholder="Kitob nomi">
     <input id="bookAuthor" type="text" placeholder="Muallif">
 
@@ -110,6 +162,7 @@
 
     <div class="question-box">
       <h3>Yangi savol</h3>
+
       <input id="questionText" type="text" placeholder="Savol matni">
       <input id="optionA" type="text" placeholder="A javob">
       <input id="optionB" type="text" placeholder="B javob">
@@ -136,12 +189,16 @@
 
   <section class="card">
     <h2>🏆 O‘quvchilar reytingi</h2>
+
     <p class="muted">
       Testlarni yoki sanalar oralig‘ini tanlang.
       Tizim eng yuqori natijalarni hisoblaydi.
     </p>
 
-    <label class="filter-label">Testlarni tanlang (bir nechta tanlash mumkin):</label>
+    <label class="filter-label">
+      Testlarni tanlang (bir nechta tanlash mumkin):
+    </label>
+
     <select id="rankingTests" multiple size="5">
       <option value="">Testlar yuklanmoqda...</option>
     </select>
@@ -166,9 +223,11 @@
 
     <div id="awardSection" class="ranking-actions hidden">
       <p id="awardSummary"></p>
+
       <button type="button" id="awardCoins">
         EcoCoin berish
       </button>
+
       <p class="small-note">
         Coinlar faqat o‘qituvchi tasdiqlagandan keyin beriladi.
       </p>
@@ -181,6 +240,7 @@
   </section>
 
   <a href="index.html">Bosh sahifaga qaytish</a>
+
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -212,8 +272,10 @@ function resetRanking() {
   currentRanking = [];
   currentRankingFilter = null;
   rankingAwarded = false;
+
   document.getElementById("rankingResults").innerHTML = "";
   document.getElementById("awardSection").classList.add("hidden");
+
   document.getElementById("rankingStatus").textContent =
     "Tanlov o‘zgardi. Reytingni qayta hisoblang.";
 }
@@ -290,7 +352,104 @@ async function loadStudentsAndResults() {
   renderStudents();
   renderOverallStats();
   renderRankingTestOptions();
+  renderNotificationTargets();
 }
+
+function renderNotificationTargets() {
+  const select = document.getElementById("notificationTarget");
+
+  select.innerHTML = "";
+
+  const allOption = document.createElement("option");
+  allOption.value = "all";
+  allOption.textContent = "Barcha o‘quvchilar";
+  select.appendChild(allOption);
+
+  students.forEach(student => {
+    const option = document.createElement("option");
+    option.value = student.id;
+    option.textContent =
+      student.full_name + " — " +
+      (student.class_name || "Sinf ko‘rsatilmagan");
+
+    select.appendChild(option);
+  });
+}
+
+// BILDIRISHNOMA YUBORISH
+document.getElementById("sendNotification")
+  .addEventListener("click", async () => {
+    const button = document.getElementById("sendNotification");
+    const status = document.getElementById("notificationStatus");
+
+    const target = document.getElementById("notificationTarget").value;
+    const title = document.getElementById("notificationTitle").value.trim();
+    const message = document.getElementById("notificationMessage").value.trim();
+
+    if (!title || !message) {
+      status.textContent = "Sarlavha va xabar matnini kiriting.";
+      status.className = "error-text";
+      return;
+    }
+
+    if (students.length === 0) {
+      status.textContent = "Hozircha o‘quvchilar mavjud emas.";
+      status.className = "error-text";
+      return;
+    }
+
+    let recipients = [];
+
+    if (target === "all") {
+      recipients = students;
+    } else {
+      const selectedStudent = students.find(
+        student => String(student.id) === target
+      );
+
+      if (!selectedStudent) {
+        status.textContent = "O‘quvchi topilmadi.";
+        status.className = "error-text";
+        return;
+      }
+
+      recipients = [selectedStudent];
+    }
+
+    const notificationRows = recipients.map(student => ({
+      student_id: student.id,
+      title: title,
+      message: message,
+      is_read: false
+    }));
+
+    button.disabled = true;
+    button.textContent = "Yuborilmoqda...";
+    status.textContent = "Bildirishnoma yuborilmoqda...";
+    status.className = "";
+
+    const { error } = await supabaseClient
+      .from("Notifications")
+      .insert(notificationRows);
+
+    button.disabled = false;
+    button.textContent = "Bildirishnomani yuborish";
+
+    if (error) {
+      showError(status, error);
+      return;
+    }
+
+    status.textContent =
+      "Muvaffaqiyatli! " + recipients.length +
+      " nafar o‘quvchiga bildirishnoma yuborildi.";
+
+    status.className = "success-text";
+
+    document.getElementById("notificationTitle").value = "";
+    document.getElementById("notificationMessage").value = "";
+    document.getElementById("notificationTarget").value = "all";
+  });
 
 function renderRankingTestOptions() {
   const select = document.getElementById("rankingTests");
@@ -568,6 +727,7 @@ document.getElementById("createTest").addEventListener("click", async () => {
   renderRankingTestOptions();
 });
 
+
 // REYTINGNI HISOBLASH
 document.getElementById("calculateRanking")
   .addEventListener("click", async () => {
@@ -696,11 +856,9 @@ document.getElementById("rankingStart")
   .addEventListener("change", resetRanking);
 
 document.getElementById("rankingEnd")
-  .addEventListener("change", resetRanking)
-  document.getElementById("rankingEnd")
   .addEventListener("change", resetRanking);
 
-// ECOCOIN BERISH — YANGI XAVFSIZ RPC
+// ECOCOIN BERISH
 document.getElementById("awardCoins")
   .addEventListener("click", async () => {
     const button = document.getElementById("awardCoins");
