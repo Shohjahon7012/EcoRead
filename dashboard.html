@@ -32,8 +32,8 @@
     </section>
 
     <section class="card">
-      <h2>🏆 Natijalar</h2>
-      <p>O‘z natijalaringiz va reytingingizni kuzating.</p>
+      <h2>🏆 Mening natijalarim</h2>
+      <div id="myResults">Natijalar yuklanmoqda...</div>
     </section>
 
     <section class="card">
@@ -47,5 +47,124 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
   <script src="script.js"></script>
+
+  <script>
+    async function loadMyResults() {
+      const container = document.getElementById("myResults");
+
+      try {
+        const { data: authData, error: authError } =
+          await supabaseClient.auth.getUser();
+
+        if (authError) throw authError;
+
+        if (!authData.user) {
+          container.textContent = "Iltimos, tizimga qayta kiring.";
+          return;
+        }
+
+        const savedStudent = JSON.parse(
+          sessionStorage.getItem("student") || "null"
+        );
+
+        if (!savedStudent) {
+          container.textContent = "O‘quvchi ma’lumotlari topilmadi.";
+          return;
+        }
+
+        const { data: student, error: studentError } =
+          await supabaseClient
+            .from("Students")
+            .select("id")
+            .eq("user_id", authData.user.id)
+            .eq("student_code", savedStudent.student_code)
+            .single();
+
+        if (studentError) throw studentError;
+
+        const { data: results, error: resultsError } =
+          await supabaseClient
+            .from("Results")
+            .select("*")
+            .eq("student_id", student.id)
+            .order("completed_at", { ascending: false });
+
+        if (resultsError) throw resultsError;
+
+        if (!results || results.length === 0) {
+          container.textContent = "Hozircha topshirilgan testlar yo‘q.";
+          return;
+        }
+
+        const testIds = [...new Set(results.map(r => r.test_id))];
+
+        const { data: tests, error: testsError } =
+          await supabaseClient
+            .from("tests")
+            .select("id, title, book_id")
+            .in("id", testIds);
+
+        if (testsError) throw testsError;
+
+        const bookIds = [...new Set(
+          (tests || []).map(t => t.book_id).filter(Boolean)
+        )];
+
+        let books = [];
+
+        if (bookIds.length > 0) {
+          const { data, error } = await supabaseClient
+            .from("books")
+            .select("id, title")
+            .in("id", bookIds);
+
+          if (error) throw error;
+          books = data || [];
+        }
+
+        container.innerHTML = "";
+
+        results.forEach(result => {
+          const test = (tests || []).find(
+            t => String(t.id) === String(result.test_id)
+          );
+
+          const book = test
+            ? books.find(b => String(b.id) === String(test.book_id))
+            : null;
+
+          const card = document.createElement("div");
+          card.className = "card";
+
+          const heading = document.createElement("h3");
+          heading.textContent = test?.title || "Test";
+
+          const bookName = document.createElement("p");
+          bookName.textContent = "Kitob: " + (book?.title || "Noma’lum");
+
+          const score = document.createElement("p");
+          score.textContent = "To‘g‘ri javoblar: " + result.score;
+
+          const percentage = document.createElement("p");
+          percentage.textContent = "Natija: " + result.percentage + "%";
+
+          const date = document.createElement("p");
+          date.textContent = "Topshirilgan vaqt: " +
+            (result.completed_at
+              ? new Date(result.completed_at).toLocaleString("uz-UZ")
+              : "Noma’lum");
+
+          card.append(heading, bookName, score, percentage, date);
+          container.appendChild(card);
+        });
+
+      } catch (error) {
+        console.error("Natijalarni yuklash xatosi:", error);
+        container.textContent = "Xatolik: " + error.message;
+      }
+    }
+
+    loadMyResults();
+  </script>
 </body>
 </html>
