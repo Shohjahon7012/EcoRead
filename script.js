@@ -95,3 +95,22 @@ async function testSupabaseConnection() {
 testSupabaseConnection();
 
 console.log(`${APP_NAME} initialized.`);
+window.addEventListener("load", async () => {
+  const message = document.createElement("p");
+  message.textContent = "Supabase tekshirilmoqda...";
+  message.style.cssText = "padding:20px;background:#fff;color:#123b2b;font-size:18px;text-align:center;";
+  document.body.appendChild(message);
+
+  try {
+    const { error } = await supabaseClient
+      .from("books")
+      .select("id")
+      .limit(1);
+
+    message.textContent = error
+      ? "Ulanish xatosi: " + error.message
+      : "Supabase bilan aloqa muvaffaqiyatli!";
+  } catch (err) {
+    message.textContent = "Xato: " + err.message;
+  }
+});
