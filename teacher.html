@@ -9,238 +9,445 @@
   <style>
     .card { margin-bottom: 24px; padding: 20px; }
     .card input, .card select {
-      display: block;
-      width: 100%;
-      margin: 10px 0;
-      padding: 12px;
-      box-sizing: border-box;
+      display: block; width: 100%; margin: 10px 0;
+      padding: 12px; box-sizing: border-box;
     }
-    .question-box {
-      border: 1px solid #ddd;
-      padding: 15px;
-      border-radius: 10px;
-      margin: 15px 0;
+    .question-box, .student-item, .result-item {
+      border: 1px solid #ddd; padding: 15px;
+      border-radius: 10px; margin: 12px 0;
     }
-    .question-list {
-      padding-left: 20px;
-    }
+    .question-list { padding-left: 20px; }
     button {
-      cursor: pointer;
-      padding: 12px 18px;
-      margin-top: 8px;
+      cursor: pointer; padding: 12px 18px; margin-top: 8px;
     }
-    #status {
-      margin: 15px 0;
-      font-weight: bold;
-    }
+    #status, #bookStatus, #studentStatus { margin: 15px 0; font-weight: bold; }
+    .student-item button { margin-right: 8px; }
+    .muted { color: #666; }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
-  <script>
+<script>
 if (sessionStorage.getItem("userRole") !== "teacher") {
   location.href = "login.html";
 }
-  </script>
-  <header>
-    <h1>EcoRead</h1>
-    <p>O‘qituvchi boshqaruv paneli</p>
-  </header>
+</script>
 
-  <main>
-    <section class="card">
-      <h2>O‘quvchilar</h2>
-      <input type="search" placeholder="Ism, ID yoki sinf bo‘yicha qidirish">
-      <p>O‘quvchilar ro‘yxati shu yerda ko‘rinadi.</p>
-    </section>
+<header>
+  <h1>EcoRead</h1>
+  <p>O‘qituvchi boshqaruv paneli</p>
+</header>
 
-    <section class="card">
-      <h2>Kitob qo‘shish</h2>
-      <input type="text" placeholder="Kitob nomi">
-      <input type="text" placeholder="Muallif">
-      <select>
-        <option>Badiiy</option>
-        <option>Fantastika</option>
-        <option>Tarixiy</option>
-        <option>Ilmiy</option>
-        <option>Romantika</option>
+<main>
+  <section class="card">
+    <h2>O‘quvchilar</h2>
+    <input id="studentSearch" type="search"
+      placeholder="Ism, ID yoki sinf bo‘yicha qidirish">
+    <p id="studentStatus">O‘quvchilar yuklanmoqda...</p>
+    <div id="studentList"></div>
+  </section>
+
+  <section class="card hidden" id="studentStats">
+    <h2 id="statsTitle">O‘quvchi statistikasi</h2>
+    <div id="statsContent"></div>
+    <button type="button" id="closeStats">Yopish</button>
+  </section>
+
+  <section class="card">
+    <h2>Kitob qo‘shish</h2>
+    <input id="bookTitle" type="text" placeholder="Kitob nomi">
+    <input id="bookAuthor" type="text" placeholder="Muallif">
+    <select id="bookCategory">
+      <option value="Badiiy">Badiiy</option>
+      <option value="Fantastika">Fantastika</option>
+      <option value="Tarixiy">Tarixiy</option>
+      <option value="Ilmiy">Ilmiy</option>
+      <option value="Romantika">Romantika</option>
+    </select>
+    <button type="button" id="addBook">Kitob qo‘shish</button>
+    <p id="bookStatus"></p>
+  </section>
+
+  <section class="card">
+    <h2>Test yaratish</h2>
+
+    <label>Kitobni tanlang:</label>
+    <select id="bookSelect">
+      <option value="">Kitoblar yuklanmoqda...</option>
+    </select>
+
+    <label>Test nomi:</label>
+    <input id="testTitle" type="text" placeholder="Masalan: 1-bob testi">
+
+    <label>Testning oxirgi muddati:</label>
+    <input id="deadline" type="datetime-local">
+
+    <div class="question-box">
+      <h3>Yangi savol</h3>
+      <input id="questionText" type="text" placeholder="Savol matni">
+      <input id="optionA" type="text" placeholder="A javob">
+      <input id="optionB" type="text" placeholder="B javob">
+      <input id="optionC" type="text" placeholder="C javob">
+      <input id="optionD" type="text" placeholder="D javob">
+
+      <label>To‘g‘ri javob:</label>
+      <select id="correctAnswer">
+        <option value="0">A</option>
+        <option value="1">B</option>
+        <option value="2">C</option>
+        <option value="3">D</option>
       </select>
-      <button type="button">Kitob qo‘shish</button>
-    </section>
 
-    <section class="card">
-      <h2>Test yaratish</h2>
+      <button type="button" id="addQuestion">Savolni qo‘shish</button>
+    </div>
 
-      <label>Kitobni tanlang:</label>
-      <select id="bookSelect">
-        <option value="">Kitoblar yuklanmoqda...</option>
-      </select>
+    <h3>Qo‘shilgan savollar: <span id="questionCount">0</span></h3>
+    <ol id="questionList" class="question-list"></ol>
+    <button type="button" id="createTest">Testni saqlash</button>
+    <p id="status"></p>
+  </section>
 
-      <label>Test nomi:</label>
-      <input id="testTitle" type="text" placeholder="Masalan: 1-bob testi">
+  <section class="card">
+    <h2>Umumiy natijalar</h2>
+    <div id="overallStats">Natijalar yuklanmoqda...</div>
+  </section>
 
-      <label>Testning oxirgi muddati:</label>
-      <input id="deadline" type="datetime-local">
+  <a href="index.html">Bosh sahifaga qaytish</a>
+</main>
 
-      <div class="question-box">
-        <h3>Yangi savol</h3>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="script.js"></script>
 
-        <input id="questionText" type="text" placeholder="Savol matni">
+<script>
+const bookSelect = document.getElementById("bookSelect");
+const questionList = document.getElementById("questionList");
+const questionCount = document.getElementById("questionCount");
+const statusText = document.getElementById("status");
 
-        <input id="optionA" type="text" placeholder="A javob">
-        <input id="optionB" type="text" placeholder="B javob">
-        <input id="optionC" type="text" placeholder="C javob">
-        <input id="optionD" type="text" placeholder="D javob">
+let questions = [];
+let students = [];
+let results = [];
+let tests = [];
+let books = [];
 
-        <label>To‘g‘ri javob:</label>
-        <select id="correctAnswer">
-          <option value="0">A</option>
-          <option value="1">B</option>
-          <option value="2">C</option>
-          <option value="3">D</option>
-        </select>
+function showError(element, error) {
+  element.textContent = "Xatolik: " + error.message;
+}
 
-        <button type="button" id="addQuestion">
-          Savolni qo‘shish
-        </button>
-      </div>
+async function loadBooks() {
+  const { data, error } = await supabaseClient
+    .from("books")
+    .select("id, title")
+    .order("id");
 
-      <h3>Qo‘shilgan savollar: <span id="questionCount">0</span></h3>
-      <ol id="questionList" class="question-list"></ol>
+  if (error) {
+    bookSelect.innerHTML = '<option value="">Xatolik</option>';
+    showError(statusText, error);
+    return;
+  }
 
-      <button type="button" id="createTest">
-        Testni saqlash
-      </button>
+  books = data || [];
+  bookSelect.innerHTML = '<option value="">Kitobni tanlang</option>';
 
-      <p id="status"></p>
-    </section>
+  books.forEach(book => {
+    const option = document.createElement("option");
+    option.value = book.id;
+    option.textContent = book.title;
+    bookSelect.appendChild(option);
+  });
+}
 
-    <section class="card">
-      <h2>Natijalar</h2>
-      <p>O‘quvchilarning test natijalari va o‘rtacha foizlari shu yerda ko‘rinadi.</p>
-    </section>
+async function loadStudentsAndResults() {
+  const studentStatus = document.getElementById("studentStatus");
+  const studentList = document.getElementById("studentList");
 
-    <a href="index.html">Bosh sahifaga qaytish</a>
-  </main>
-
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js"></script>
-  <script src="script.js"></script>
-
-  <script>
-    const bookSelect = document.getElementById("bookSelect");
-    const questionList = document.getElementById("questionList");
-    const questionCount = document.getElementById("questionCount");
-    const statusText = document.getElementById("status");
-
-    let questions = [];
-
-    async function loadBooks() {
-      const { data, error } = await supabaseClient
-        .from("books")
+  const [studentResponse, resultResponse, testResponse, bookResponse] =
+    await Promise.all([
+      supabaseClient.from("Students")
+        .select("id, full_name, student_code, class_name")
+        .order("full_name"),
+      supabaseClient.from("Results")
+        .select("id, student_id, test_id, score, percentage, completed_at")
+        .order("completed_at", { ascending: false }),
+      supabaseClient.from("tests")
+        .select("id, title, book_id"),
+      supabaseClient.from("books")
         .select("id, title")
-        .order("id");
+    ]);
 
-      if (error) {
-        bookSelect.innerHTML = '<option value="">Kitoblarni yuklashda xato</option>';
-        statusText.textContent = "Xato: " + error.message;
-        return;
-      }
+  if (studentResponse.error) {
+    showError(studentStatus, studentResponse.error);
+    return;
+  }
 
-      if (!data || data.length === 0) {
-        bookSelect.innerHTML = '<option value="">Hali kitob yo‘q</option>';
-        return;
-      }
+  if (resultResponse.error) {
+    showError(studentStatus, resultResponse.error);
+    return;
+  }
 
-      bookSelect.innerHTML = '<option value="">Kitobni tanlang</option>';
+  if (testResponse.error) {
+    showError(studentStatus, testResponse.error);
+    return;
+  }
 
-      data.forEach(book => {
-        const option = document.createElement("option");
-        option.value = book.id;
-        option.textContent = book.title;
-        bookSelect.appendChild(option);
-      });
-    }
+  if (bookResponse.error) {
+    showError(studentStatus, bookResponse.error);
+    return;
+  }
 
-    document.getElementById("addQuestion").addEventListener("click", () => {
-      const question = document.getElementById("questionText").value.trim();
+  students = studentResponse.data || [];
+  results = resultResponse.data || [];
+  tests = testResponse.data || [];
+  books = bookResponse.data || [];
 
-      const options = [
-        document.getElementById("optionA").value.trim(),
-        document.getElementById("optionB").value.trim(),
-        document.getElementById("optionC").value.trim(),
-        document.getElementById("optionD").value.trim()
-      ];
+  renderStudents();
+  renderOverallStats();
+}
 
-      const answer = Number(document.getElementById("correctAnswer").value);
+function getStudentResults(studentId) {
+  return results.filter(result => result.student_id === studentId);
+}
 
-      if (!question || options.some(option => !option)) {
-        alert("Savol va barcha 4 ta javob variantini to‘ldir!");
-        return;
-      }
+function renderStudents() {
+  const search = document.getElementById("studentSearch")
+    .value.trim().toLowerCase();
 
-      questions.push({
-        question: question,
-        options: options,
-        answer: answer
-      });
+  const filtered = students.filter(student => {
+    const text = [
+      student.full_name,
+      student.student_code,
+      student.class_name
+    ].join(" ").toLowerCase();
 
-      questionCount.textContent = questions.length;
+    return text.includes(search);
+  });
 
-      const item = document.createElement("li");
-      item.textContent = question;
-      questionList.appendChild(item);
+  const list = document.getElementById("studentList");
+  list.innerHTML = "";
 
-      document.getElementById("questionText").value = "";
-      ["optionA", "optionB", "optionC", "optionD"].forEach(id => {
-        document.getElementById(id).value = "";
-      });
+  document.getElementById("studentStatus").textContent =
+    filtered.length + " ta o‘quvchi topildi.";
 
-      document.getElementById("correctAnswer").value = "0";
-    });
+  if (filtered.length === 0) {
+    list.textContent = "O‘quvchilar topilmadi.";
+    return;
+  }
 
-    document.getElementById("createTest").addEventListener("click", async () => {
-      const bookId = bookSelect.value;
-      const title = document.getElementById("testTitle").value.trim();
-      const deadlineValue = document.getElementById("deadline").value;
+  filtered.forEach(student => {
+    const studentResults = getStudentResults(student.id);
+    const average = studentResults.length
+      ? studentResults.reduce((sum, item) =>
+          sum + Number(item.percentage || 0), 0) / studentResults.length
+      : 0;
 
-      if (!bookId || !title || !deadlineValue || questions.length === 0) {
-        alert("Kitob, test nomi, muddat va kamida bitta savol kerak!");
-        return;
-      }
+    const card = document.createElement("div");
+    card.className = "student-item";
 
-      const deadline = new Date(deadlineValue);
+    const info = document.createElement("p");
+    info.textContent =
+      student.full_name + " | ID: " + student.student_code +
+      " | Sinf: " + (student.class_name || "Ko‘rsatilmagan");
 
-      if (deadline <= new Date()) {
-        alert("Test muddati kelajakdagi vaqt bo‘lishi kerak!");
-        return;
-      }
+    const stats = document.createElement("p");
+    stats.textContent =
+      "Ishlagan testlari: " + studentResults.length +
+      " | O‘rtacha natija: " + average.toFixed(1) + "%";
 
-      statusText.textContent = "Test saqlanmoqda...";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Statistikasini ko‘rish";
+    button.addEventListener("click", () => showStudentStats(student));
 
-      const { error } = await supabaseClient
-        .from("tests")
-        .insert([{
-          book_id: Number(bookId),
-          title: title,
-          questions: questions,
-          deadline: deadline.toISOString()
-        }]);
+    card.append(info, stats, button);
+    list.appendChild(card);
+  });
+}
 
-      if (error) {
-        statusText.textContent = "Xatolik: " + error.message;
-        return;
-      }
+function showStudentStats(student) {
+  const panel = document.getElementById("studentStats");
+  const title = document.getElementById("statsTitle");
+  const content = document.getElementById("statsContent");
 
-      statusText.textContent = "Test muvaffaqiyatli saqlandi!";
+  const studentResults = getStudentResults(student.id);
+  const average = studentResults.length
+    ? studentResults.reduce((sum, item) =>
+        sum + Number(item.percentage || 0), 0) / studentResults.length
+    : 0;
 
-      document.getElementById("testTitle").value = "";
-      document.getElementById("deadline").value = "";
-      questions = [];
-      questionList.innerHTML = "";
-      questionCount.textContent = "0";
-    });
+  title.textContent = student.full_name + " — statistikasi";
+  content.innerHTML = "";
 
-    loadBooks();
-  </script>
+  const summary = document.createElement("p");
+  summary.textContent =
+    "ID: " + student.student_code +
+    " | Sinf: " + (student.class_name || "Ko‘rsatilmagan") +
+    " | Testlar: " + studentResults.length +
+    " | O‘rtacha: " + average.toFixed(1) + "%";
+
+  content.appendChild(summary);
+
+  if (studentResults.length === 0) {
+    const empty = document.createElement("p");
+    empty.textContent = "Bu o‘quvchi hali test ishlamagan.";
+    content.appendChild(empty);
+  }
+
+  studentResults.forEach(result => {
+    const test = tests.find(item => item.id === result.test_id);
+    const book = test
+      ? books.find(item => item.id === test.book_id)
+      : null;
+
+    const item = document.createElement("div");
+    item.className = "result-item";
+
+    const name = document.createElement("h3");
+    name.textContent = test ? test.title : "Test #" + result.test_id;
+
+    const details = document.createElement("p");
+    details.textContent =
+      "Kitob: " + (book ? book.title : "Noma’lum") +
+      " | Ball: " + result.score +
+      " | Natija: " + Number(result.percentage || 0).toFixed(1) + "%";
+
+    const date = document.createElement("p");
+    date.className = "muted";
+    date.textContent = result.completed_at
+      ? new Date(result.completed_at).toLocaleString("uz-UZ")
+      : "";
+
+    item.append(name, details, date);
+    content.appendChild(item);
+  });
+
+  panel.classList.remove("hidden");
+  panel.scrollIntoView({ behavior: "smooth" });
+}
+
+function renderOverallStats() {
+  const average = results.length
+    ? results.reduce((sum, item) =>
+        sum + Number(item.percentage || 0), 0) / results.length
+    : 0;
+
+  document.getElementById("overallStats").textContent =
+    "O‘quvchilar: " + students.length +
+    " | Jami topshirilgan testlar: " + results.length +
+    " | Umumiy o‘rtacha natija: " + average.toFixed(1) + "%";
+}
+
+document.getElementById("studentSearch")
+  .addEventListener("input", renderStudents);
+
+document.getElementById("closeStats").addEventListener("click", () => {
+  document.getElementById("studentStats").classList.add("hidden");
+});
+
+document.getElementById("addBook").addEventListener("click", async () => {
+  const title = document.getElementById("bookTitle").value.trim();
+  const author = document.getElementById("bookAuthor").value.trim();
+  const category = document.getElementById("bookCategory").value;
+  const message = document.getElementById("bookStatus");
+
+  if (!title || !author) {
+    message.textContent = "Kitob nomi va muallifini kiriting.";
+    return;
+  }
+
+  message.textContent = "Kitob saqlanmoqda...";
+
+  const { error } = await supabaseClient.from("books").insert([{
+    title,
+    author,
+    category
+  }]);
+
+  if (error) {
+    showError(message, error);
+    return;
+  }
+
+  message.textContent = "Kitob muvaffaqiyatli qo‘shildi!";
+  document.getElementById("bookTitle").value = "";
+  document.getElementById("bookAuthor").value = "";
+  await loadBooks();
+});
+
+document.getElementById("addQuestion").addEventListener("click", () => {
+  const question = document.getElementById("questionText").value.trim();
+
+  const options = [
+    document.getElementById("optionA").value.trim(),
+    document.getElementById("optionB").value.trim(),
+    document.getElementById("optionC").value.trim(),
+    document.getElementById("optionD").value.trim()
+  ];
+
+  const answer = Number(
+    document.getElementById("correctAnswer").value
+  );
+
+  if (!question || options.some(option => !option)) {
+    alert("Savol va barcha 4 ta javob variantini to‘ldir!");
+    return;
+  }
+
+  questions.push({ question, options, answer });
+  questionCount.textContent = questions.length;
+
+  const item = document.createElement("li");
+  item.textContent = question;
+  questionList.appendChild(item);
+
+  document.getElementById("questionText").value = "";
+  ["optionA", "optionB", "optionC", "optionD"].forEach(id => {
+    document.getElementById(id).value = "";
+  });
+  document.getElementById("correctAnswer").value = "0";
+});
+
+document.getElementById("createTest").addEventListener("click", async () => {
+  const bookId = bookSelect.value;
+  const title = document.getElementById("testTitle").value.trim();
+  const deadlineValue = document.getElementById("deadline").value;
+
+  if (!bookId || !title || !deadlineValue || questions.length === 0) {
+    alert("Kitob, test nomi, muddat va kamida bitta savol kerak!");
+    return;
+  }
+
+  const deadline = new Date(deadlineValue);
+
+  if (deadline <= new Date()) {
+    alert("Test muddati kelajakdagi vaqt bo‘lishi kerak!");
+    return;
+  }
+
+  statusText.textContent = "Test saqlanmoqda...";
+
+  const { error } = await supabaseClient.from("tests").insert([{
+    book_id: Number(bookId),
+    title,
+    questions,
+    deadline: deadline.toISOString()
+  }]);
+
+  if (error) {
+    showError(statusText, error);
+    return;
+  }
+
+  statusText.textContent = "Test muvaffaqiyatli saqlandi!";
+  document.getElementById("testTitle").value = "";
+  document.getElementById("deadline").value = "";
+  questions = [];
+  questionList.innerHTML = "";
+  questionCount.textContent = "0";
+});
+
+loadBooks();
+loadStudentsAndResults();
+</script>
 </body>
 </html>
