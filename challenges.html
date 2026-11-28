@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EcoRead — Bellashuvlar</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>EcoRead</h1>
+    <p>Do‘stlaringiz bilan bilim bellashuvi!</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Yangi bellashuv</h2>
+      <input
+        type="text"
+        id="opponentId"
+        placeholder="Raqib o‘quvchi ID raqami"
+      >
+      <select id="challengeBook">
+        <option value="">Kitobni tanlang</option>
+      </select>
+      <button type="button" id="sendChallenge">
+        Bellashuvga chaqirish
+      </button>
+      <p id="challengeMessage"></p>
+    </section>
+
+    <section class="card">
+      <h2>Kelgan takliflar</h2>
+      <div id="incomingChallenges">
+        <p>Hozircha takliflar mavjud emas.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Faol bellashuvlar</h2>
+      <div id="activeChallenges">
+        <p>Hozircha faol bellashuv yo‘q.</p>
+      </div>
+    </section>
+
+    <a href="dashboard.html">Kabinetga qaytish</a>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
