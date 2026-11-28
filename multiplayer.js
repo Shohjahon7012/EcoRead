@@ -10,7 +10,8 @@ const mp = {
   readyUpdating: false,
   readyLock: false,
   finalized: false,
-  pollBusy: false
+  pollBusy: false,
+  correctAnswers: []
 };
 
 const mpEl = id => document.getElementById(id);
@@ -134,6 +135,7 @@ async function mpOpenRoom(roomId) {
   mp.questionIndex = 0;
   mp.questions = [];
   mp.answers = [];
+  mp.correctAnswers = [];
   mp.finalized = false;
   mp.resultsLoaded = false;
   mp.readyUpdating = false;
@@ -182,11 +184,12 @@ async function mpRefreshRoom() {
     const isHost = String(data.host_id) === String(mp.studentId);
 
     mpEl("readyButton").hidden = data.status !== "waiting";
+
     mpEl("startButton").hidden =
       data.status !== "waiting" || !isHost;
 
-    mpEl("finishButton").hidden =
-      data.status !== "playing" || !isHost;
+    // Xonani yopish tugmasi endi o‘quvchi testini yakunlash uchun ishlatilmaydi.
+    mpEl("finishButton").hidden = true;
 
     if (data.status === "playing") {
       await mpLoadQuestions();
@@ -196,7 +199,6 @@ async function mpRefreshRoom() {
       mpEl("gamePanel").hidden = true;
       mpEl("readyButton").hidden = true;
       mpEl("startButton").hidden = true;
-      mpEl("finishButton").hidden = true;
 
       if (!mp.resultsLoaded) {
         await mpLoadResults();
@@ -236,12 +238,14 @@ function mpRenderPlayers(players) {
   if (me && mp.room?.status === "waiting") {
     if (me.is_ready) {
       mp.readyLock = true;
-    } else if (!mp.readyUpdating && !mp.readyLock) {
-      mpEl("readyButton").textContent = "Tayyor";
     }
 
     if (mp.readyLock) {
-      mpEl("readyButton").textContent = "✓ Tayyor";
+      mpEl("readyButton").textContent = "✓ TAYYOR";
+      mpEl("readyButton").disabled = true;
+    } else if (!mp.readyUpdating) {
+      mpEl("readyButton").textContent = "Tayyor";
+      mpEl("readyButton").disabled = false;
     }
   }
 }
@@ -250,10 +254,11 @@ async function mpToggleReady() {
   if (!mp.room || mp.readyUpdating || mp.readyLock) return;
 
   mp.readyUpdating = true;
-  mpEl("readyButton").disabled = true;
-  mpEl("readyButton").textContent = "✓ Tayyor";
 
-  const { data, error } = await supabaseClient.rpc(
+  mpEl("readyButton").disabled = true;
+  mpEl("readyButton").textContent = "✓ TAYYOR";
+
+  const { error } = await supabaseClient.rpc(
     "set_room_ready",
     {
       p_room_id: mp.roomId,
@@ -264,18 +269,21 @@ async function mpToggleReady() {
   if (error) {
     mp.readyUpdating = false;
     mp.readyLock = false;
+
     mpEl("readyButton").disabled = false;
     mpEl("readyButton").textContent = "Tayyor";
+
     alert(error.message);
     return;
   }
 
   mp.readyLock = true;
   mp.readyUpdating = false;
-  mpEl("readyButton").textContent = "✓ Tayyor";
+
+  mpEl("readyButton").textContent = "✓ TAYYOR";
   mpEl("readyButton").disabled = true;
 
-  if (mp.room && mp.room.players) {
+  if (mp.room?.players) {
     const me = mp.room.players.find(
       p => String(p.student_id) === String(mp.studentId)
     );
@@ -304,6 +312,7 @@ async function mpStartRoom() {
   mp.questionIndex = 0;
   mp.questions = [];
   mp.answers = [];
+  mp.correctAnswers = [];
   mp.finalized = false;
 
   await mpRefreshRoom();
@@ -330,6 +339,7 @@ async function mpLoadQuestions() {
   mp.questions = data || [];
 
   mp.answers = mp.questions.map(() => null);
+  mp.correctAnswers = mp.questions.map(() => null);
 
   mpCreateNavigation();
 
@@ -340,11 +350,14 @@ async function mpLoadQuestions() {
 }
 
 function mpCreateNavigation() {
-  if (mpEl("mpNavigation")) return;
+  if (mpEl("mpNavigation")) {
+    mpEl("mpNavigation").hidden = false;
+    return;
+  }
 
   const nav = document.createElement("div");
-  nav.id = "mpNavigation";
 
+  nav.id = "mpNavigation";
   nav.style.display = "flex";
   nav.style.flexWrap = "wrap";
   nav.style.gap = "12px";
@@ -352,18 +365,21 @@ function mpCreateNavigation() {
   nav.style.marginTop = "25px";
 
   const prev = document.createElement("button");
+
   prev.id = "mpPrev";
   prev.textContent = "← Oldingi savol";
   prev.type = "button";
   prev.onclick = mpPrevQuestion;
 
   const next = document.createElement("button");
+
   next.id = "mpNext";
   next.textContent = "Keyingi savol →";
   next.type = "button";
   next.onclick = mpNextQuestion;
 
   const finish = document.createElement("button");
+
   finish.id = "mpSubmitTest";
   finish.textContent = "Testni yakunlash";
   finish.type = "button";
@@ -378,15 +394,7 @@ function mpCreateNavigation() {
 }
 
 function mpShowQuestion() {
-  if (mp.finalized) return;
-
-  if (mp.questionIndex >= mp.questions.length) {
-    mp.questionIndex = mp.questions.length - 1;
-  }
-
-  if (mp.questionIndex < 0) {
-    mp.questionIndex = 0;
-  }
+  if (mp.finalized || mp.questions.length === 0) return;
 
   const question = mp.questions[mp.questionIndex];
 
@@ -395,9 +403,10 @@ function mpShowQuestion() {
 
   mpEl("answerOptions").innerHTML = "";
 
-  mpMessage("answerMessage", "");
-
   mpEl("nextQuestion").hidden = true;
+
+  const selected = mp.answers[mp.questionIndex];
+  const correctness = mp.correctAnswers[mp.questionIndex];
 
   (question.options || []).forEach((option, index) => {
     const button = document.createElement("button");
@@ -408,9 +417,8 @@ function mpShowQuestion() {
     button.style.padding = "20px";
     button.style.borderRadius = "15px";
     button.style.cursor = "pointer";
-    button.style.transition = "0.2s";
 
-    if (mp.answers[mp.questionIndex] === index) {
+    if (selected === index) {
       button.style.background = "#2563eb";
       button.style.color = "white";
       button.style.border = "3px solid #1d4ed8";
@@ -423,11 +431,30 @@ function mpShowQuestion() {
     mpEl("answerOptions").appendChild(button);
   });
 
+  if (selected !== null && correctness !== null) {
+    mpMessage(
+      "answerMessage",
+      correctness
+        ? "✓ To‘g‘ri javob! Bu javob hozir tanlangan."
+        : "✗ Noto‘g‘ri javob. Boshqa variantni tanlashingiz mumkin."
+    );
+  } else {
+    mpMessage(
+      "answerMessage",
+      "Javobni tanlang."
+    );
+  }
+
   mpUpdateNavigation();
 }
 
-function mpSelectAnswer(index) {
+async function mpSelectAnswer(index) {
   if (mp.finalized) return;
+
+  const oldAnswer = mp.answers[mp.questionIndex];
+
+  // Agar aynan shu javob allaqachon tanlangan bo'lsa, qayta yubormaymiz.
+  if (oldAnswer === index) return;
 
   mp.answers[mp.questionIndex] = index;
 
@@ -435,7 +462,40 @@ function mpSelectAnswer(index) {
 
   mpMessage(
     "answerMessage",
-    "Javob tanlandi. Uni xohlagan paytda o‘zgartirishingiz mumkin."
+    "Javob tekshirilmoqda..."
+  );
+
+  const { data, error } = await supabaseClient.rpc(
+    "check_room_answer",
+    {
+      p_room_id: mp.roomId,
+      p_question_index: mp.questionIndex,
+      p_selected_answer: String(index)
+    }
+  );
+
+  if (error) {
+    mp.answers[mp.questionIndex] = oldAnswer;
+
+    mpShowQuestion();
+
+    mpMessage(
+      "answerMessage",
+      "Xatolik: " + error.message
+    );
+
+    return;
+  }
+
+  mp.correctAnswers[mp.questionIndex] = data;
+
+  mpShowQuestion();
+
+  mpMessage(
+    "answerMessage",
+    data
+      ? "✓ To‘g‘ri javob! Istasangiz, javobni o‘zgartirishingiz mumkin."
+      : "✗ Noto‘g‘ri javob. Istasangiz, boshqa variantni tanlashingiz mumkin."
   );
 }
 
@@ -465,9 +525,12 @@ function mpUpdateNavigation() {
   if (!prev) return;
 
   prev.disabled = mp.questionIndex === 0;
-  next.disabled = mp.questionIndex >= mp.questions.length - 1;
 
-  const unanswered = mp.answers.filter(a => a === null).length;
+  next.disabled =
+    mp.questionIndex >= mp.questions.length - 1;
+
+  const unanswered =
+    mp.answers.filter(a => a === null).length;
 
   finish.textContent =
     unanswered > 0
@@ -478,7 +541,8 @@ function mpUpdateNavigation() {
 async function mpFinalizeTest() {
   if (mp.finalized) return;
 
-  const unanswered = mp.answers.filter(a => a === null).length;
+  const unanswered =
+    mp.answers.filter(a => a === null).length;
 
   if (unanswered > 0) {
     if (!confirm(
@@ -526,44 +590,23 @@ async function mpFinalizeTest() {
 
   mpEl("mpNavigation").hidden = true;
 
+  mpEl("questionText").textContent =
+    "Test yakunlandi!";
+
   mpMessage(
     "answerMessage",
-    "Test yakunlandi! Siz " + data + " ta to‘g‘ri javob topdingiz."
+    "Siz " + data + " ta to‘g‘ri javob topdingiz. Test yakunlandi."
   );
-
-  mpEl("questionText").textContent = "Test yakunlandi!";
 
   mpEl("gamePanel").hidden = false;
 
-  mpEl("finishButton").hidden =
-    String(mp.room?.host_id) !== String(mp.studentId);
-
-  mpMessage(
-    "roomStatus",
-    "Siz testni yakunladingiz. Xona egasi bellashuvni yopishini kuting."
-  );
-
-  await mpRefreshRoom();
+  // Xona egasi yoki boshqa qatnashchini kutmaymiz.
+  // Har bir o'quvchi o'z natijasini mustaqil yakunlaydi.
 }
 
 async function mpFinishRoom() {
-  if (!confirm("Bellashuvni yakunlaysizmi?")) return;
-
-  mpEl("finishButton").disabled = true;
-
-  const { error } = await supabaseClient.rpc(
-    "finish_game_room",
-    { p_room_id: mp.roomId }
-  );
-
-  mpEl("finishButton").disabled = false;
-
-  if (error) {
-    alert(error.message);
-    return;
-  }
-
-  await mpRefreshRoom();
+  // Xonani umumiy tugatish endi ishlatilmaydi.
+  return;
 }
 
 async function mpLoadResults() {
@@ -578,6 +621,7 @@ async function mpLoadResults() {
   }
 
   const container = mpEl("resultsList");
+
   container.innerHTML = "";
 
   (data || []).forEach(player => {
@@ -592,6 +636,7 @@ async function mpLoadResults() {
   });
 
   mp.resultsLoaded = true;
+
   mpEl("resultsPanel").hidden = false;
 }
 
