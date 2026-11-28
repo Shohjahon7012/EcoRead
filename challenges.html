@@ -6,7 +6,174 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>EcoRead — Multiplayer</title>
   <link rel="stylesheet" href="style.css">
+
+  <style>
+    body {
+      background: #f3f6fb;
+    }
+
+    main {
+      max-width: 1100px;
+      margin: 30px auto;
+      padding: 16px;
+    }
+
+    .card {
+      background: white;
+      padding: 25px;
+      margin-bottom: 22px;
+      border-radius: 18px;
+      box-shadow: 0 5px 18px rgba(0,0,0,0.06);
+    }
+
+    select, input {
+      width: 100%;
+      padding: 13px;
+      margin: 10px 0;
+      border-radius: 10px;
+      box-sizing: border-box;
+    }
+
+    button {
+      padding: 13px 20px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    #roomPanel {
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    #playersList {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    #playersList p {
+      padding: 14px;
+      background: #f2f5fa;
+      border-radius: 12px;
+      margin: 0;
+    }
+
+    #gamePanel {
+      background: white;
+      border: 2px solid #dce6f5;
+      border-radius: 22px;
+      padding: 35px 25px;
+      margin-top: 30px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.07);
+      text-align: center;
+    }
+
+    #questionText {
+      font-size: clamp(24px, 4vw, 38px);
+      line-height: 1.5;
+      margin: 15px 0 35px;
+      font-weight: 700;
+      color: #17243a;
+    }
+
+    #answerOptions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      max-width: 900px;
+      margin: auto;
+    }
+
+    #answerOptions button {
+      min-height: 95px;
+      font-size: clamp(17px, 2.5vw, 24px);
+      padding: 20px;
+      border: 2px solid #dce5f2;
+      border-radius: 16px;
+      background: #f7f9fc;
+      color: #17243a;
+      transition: 0.2s;
+      overflow-wrap: anywhere;
+    }
+
+    #answerOptions button:hover:not(:disabled) {
+      background: #e8f0ff;
+      border-color: #7ba5ef;
+      transform: translateY(-2px);
+    }
+
+    #answerOptions button:disabled {
+      opacity: 0.7;
+      cursor: default;
+    }
+
+    #answerMessage {
+      font-size: 20px;
+      font-weight: bold;
+      margin: 25px 0;
+    }
+
+    #nextQuestion {
+      min-width: 220px;
+      padding: 16px 25px;
+      font-size: 18px;
+    }
+
+    #resultsPanel {
+      margin-top: 25px;
+      padding: 25px;
+      border-radius: 16px;
+      background: #f4f7fb;
+    }
+
+    #resultsList p {
+      padding: 15px;
+      background: white;
+      border-radius: 10px;
+      margin: 10px 0;
+    }
+
+    .game-label {
+      font-size: 14px;
+      color: #667085;
+      margin-bottom: 20px;
+    }
+
+    .back-link {
+      display: inline-block;
+      margin: 20px 0;
+    }
+
+    @media (max-width: 600px) {
+      main {
+        padding: 10px;
+      }
+
+      .card {
+        padding: 18px;
+      }
+
+      #gamePanel {
+        padding: 22px 14px;
+      }
+
+      #answerOptions {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      #answerOptions button {
+        min-height: 75px;
+      }
+
+      #questionText {
+        margin-bottom: 25px;
+      }
+    }
+  </style>
 </head>
+
 <body>
 
 <header>
@@ -15,8 +182,9 @@
 </header>
 
 <main>
+
   <section class="card">
-    <h2>Yangi xona yaratish</h2>
+    <h2>🎮 Yangi xona yaratish</h2>
 
     <select id="roomTest">
       <option value="">Testni tanlang</option>
@@ -35,44 +203,70 @@
   </section>
 
   <section class="card">
-    <h2>Xonaga qo‘shilish</h2>
-    <input id="roomCode" placeholder="Xona kodini kiriting">
+    <h2>🚪 Xonaga qo‘shilish</h2>
+
+    <input
+      id="roomCode"
+      placeholder="Xona kodini kiriting"
+      autocomplete="off"
+    >
+
     <button id="joinRoom">Xonaga kirish</button>
     <p id="joinMessage"></p>
   </section>
 
   <section class="card" id="roomPanel" hidden>
-    <h2>Xona</h2>
+
+    <h2>🏠 Bellashuv xonasi</h2>
+
     <h3 id="roomCodeDisplay"></h3>
     <p id="roomStatus">Kutilyapti...</p>
 
-    <h3>Qatnashchilar</h3>
+    <h3>👥 Qatnashchilar</h3>
     <div id="playersList"></div>
 
     <button id="readyButton">Tayyor</button>
     <button id="startButton" hidden>Bellashuvni boshlash</button>
 
     <div id="gamePanel" hidden>
+
+      <p class="game-label">
+        📚 EcoRead — Bilim bellashuvi
+      </p>
+
       <h2 id="questionText"></h2>
+
       <div id="answerOptions"></div>
+
       <p id="answerMessage"></p>
-      <button id="nextQuestion" hidden>Keyingi savol</button>
+
+      <button id="nextQuestion" hidden>
+        Keyingi savol →
+      </button>
+
     </div>
 
-    <button id="finishButton" hidden>Bellashuvni tugatish</button>
+    <button id="finishButton" hidden>
+      Bellashuvni tugatish
+    </button>
 
     <div id="resultsPanel" hidden>
-      <h2>Yakuniy natijalar</h2>
+      <h2>🏆 Yakuniy natijalar</h2>
       <div id="resultsList"></div>
     </div>
+
   </section>
 
-  <a href="dashboard.html">Kabinetga qaytish</a>
+  <a class="back-link" href="dashboard.html">
+    ← Kabinetga qaytish
+  </a>
+
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="script.js"></script>
 <script src="multiplayer.js"></script>
+
 </body>
 </html>
