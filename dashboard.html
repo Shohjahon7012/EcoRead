@@ -6,6 +6,70 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>EcoRead — O‘quvchi kabineti</title>
   <link rel="stylesheet" href="style.css">
+
+  <style>
+    .dashboard-container {
+      max-width: 1000px;
+      margin: 30px auto;
+      padding: 20px;
+    }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 18px;
+      margin: 25px 0;
+    }
+
+    .dashboard-card {
+      background: white;
+      padding: 22px;
+      border-radius: 14px;
+      box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+    }
+
+    .dashboard-card h2 {
+      margin-top: 0;
+    }
+
+    .dashboard-card a {
+      display: inline-block;
+      margin-top: 12px;
+      text-decoration: none;
+      font-weight: bold;
+    }
+
+    .notification-item,
+    .result-item {
+      background: #f5f7fa;
+      padding: 14px;
+      margin: 10px 0;
+      border-radius: 10px;
+    }
+
+    .notification-item button {
+      margin-top: 10px;
+    }
+
+    #ecoCoins {
+      font-size: 28px;
+      font-weight: bold;
+    }
+
+    .logout-button {
+      margin-top: 20px;
+      background: #d9534f;
+      color: white;
+      border: none;
+      padding: 12px 22px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .dashboard-message {
+      color: #666;
+    }
+  </style>
 </head>
 
 <body>
@@ -15,43 +79,60 @@
   <p>O‘quvchi kabineti</p>
 </header>
 
-<main>
+<main class="dashboard-container">
 
-  <section class="card">
-    <h2>Xush kelibsiz!</h2>
-    <p>EcoRead o‘quvchi kabinetiga xush kelibsiz. Bu yerda o‘qish, testlar, natijalar va yutuqlaringizni kuzatishingiz mumkin.</p>
+  <section class="dashboard-card">
+    <h2>Assalomu alaykum!</h2>
+    <p id="studentName">O‘quvchi ma’lumotlari yuklanmoqda...</p>
+    <p class="dashboard-message">
+      EcoRead platformasiga xush kelibsiz!
+    </p>
   </section>
 
-  <section class="card">
-    <h2>📚 Kutubxona</h2>
-    <p>Elektron kutubxonamizdan kitoblarni toping, ularning ma’lumotlarini ko‘ring va o‘qishni boshlang.</p>
-    <a href="books.html">Kutubxonani ochish →</a>
+  <section class="dashboard-grid">
+
+    <div class="dashboard-card">
+      <h2>📚 Kutubxona</h2>
+      <p>Elektron kitoblarni ko‘ring va o‘qishni boshlang.</p>
+      <a href="books.html">Kutubxonani ochish →</a>
+    </div>
+
+    <div class="dashboard-card">
+      <h2>📝 Testlar</h2>
+      <p>Kitoblar bo‘yicha testlarni ishlang.</p>
+      <a href="books.html">Testlarga o‘tish →</a>
+    </div>
+
+    <div class="dashboard-card">
+      <h2>🎮 Multiplayer — Xonalar</h2>
+      <p>Do‘stlaringiz bilan bellashing, xona yarating yoki mavjud xonaga qo‘shiling.</p>
+      <a href="challenges.html">Xonalar bo‘limiga o‘tish →</a>
+    </div>
+
   </section>
 
-  <section class="card">
-    <h2>📝 Testlar</h2>
-    <p>Kitoblarni o‘qib, ularga biriktirilgan testlarni bajaring va bilimlaringizni sinang.</p>
-    <a href="books.html">Testlarga o‘tish →</a>
-  </section>
-
-  <section class="card">
+  <section class="dashboard-card">
     <h2>🔔 Bildirishnomalar</h2>
     <div id="notificationsList">
-      Bildirishnomalar yuklanmoqda...
+      Yuklanmoqda...
     </div>
   </section>
 
-  <section class="card">
-    <h2>🏆 Mening natijalarim</h2>
-    <div id="myResults">Natijalar yuklanmoqda...</div>
+  <section class="dashboard-card">
+    <h2>📊 Mening natijalarim</h2>
+    <div id="myResults">
+      Natijalar yuklanmoqda...
+    </div>
   </section>
 
-  <section class="card">
-    <h2>🪙 EcoCoin</h2>
-    <p id="ecoCoins">Balans yuklanmoqda...</p>
+  <section class="dashboard-card">
+    <h2>🪙 Mening EcoCoin balansim</h2>
+    <p id="ecoCoins">Yuklanmoqda...</p>
   </section>
 
-  <button onclick="logout()">Chiqish</button>
+  <button class="logout-button" onclick="logout()">
+    Hisobdan chiqish
+  </button>
 
 </main>
 
@@ -60,247 +141,233 @@
 <script src="script.js"></script>
 
 <script>
-  let currentStudentId = null;
+async function getCurrentStudent() {
+  const { data: authData, error: authError } =
+    await supabaseClient.auth.getUser();
 
-  async function getCurrentStudent() {
-    const { data: authData, error: authError } =
-      await supabaseClient.auth.getUser();
-
-    if (authError) throw authError;
-
-    if (!authData.user) {
-      location.href = "login.html";
-      return null;
-    }
-
-    const savedStudent = JSON.parse(
-      sessionStorage.getItem("student") || "null"
-    );
-
-    if (!savedStudent) {
-      throw new Error("O‘quvchi ma’lumotlari topilmadi.");
-    }
-
-    const { data: student, error } = await supabaseClient
-      .from("Students")
-      .select("id")
-      .eq("user_id", authData.user.id)
-      .eq("student_code", savedStudent.student_code)
-      .single();
-
-    if (error) throw error;
-
-    currentStudentId = student.id;
-    return student;
+  if (authError || !authData.user) {
+    location.href = "login.html";
+    return null;
   }
 
-  async function loadNotifications() {
-    const container = document.getElementById("notificationsList");
+  const { data: student, error } = await supabaseClient
+    .from("Students")
+    .select("*")
+    .eq("user_id", authData.user.id)
+    .single();
 
-    try {
-      if (!currentStudentId) await getCurrentStudent();
+  if (error || !student) {
+    console.error("O‘quvchi ma’lumotini olishda xatolik:", error);
+    document.getElementById("studentName").textContent =
+      "O‘quvchi ma’lumotlari topilmadi.";
+    return null;
+  }
 
-      const { data, error } = await supabaseClient
-        .from("Notifications")
-        .select("id, title, message, is_read, created_at")
-        .eq("student_id", currentStudentId)
-        .order("created_at", { ascending: false });
+  document.getElementById("studentName").textContent =
+    student.full_name;
 
-      if (error) throw error;
+  return student;
+}
 
-      container.innerHTML = "";
 
-      if (!data || data.length === 0) {
-        container.textContent = "Hozircha bildirishnomalar yo‘q.";
-        return;
-      }
+// ECOCOIN BALANSI
+async function loadMyEcoCoins() {
+  const element = document.getElementById("ecoCoins");
 
-      data.forEach(notification => {
-        const card = document.createElement("div");
-        card.className = "card";
+  const { data, error } = await supabaseClient.rpc(
+    "get_my_eco_coin_balance"
+  );
 
-        const heading = document.createElement("h3");
-        heading.textContent =
-          (notification.is_read ? "📩 " : "🔵 ") +
-          notification.title;
+  if (error) {
+    console.error("EcoCoin xatoligi:", error);
+    element.textContent = "Balansni yuklab bo‘lmadi";
+    return;
+  }
 
-        const message = document.createElement("p");
-        message.textContent = notification.message;
+  let balance = data;
 
-        const date = document.createElement("small");
-        date.textContent = notification.created_at
-          ? new Date(notification.created_at).toLocaleString("uz-UZ")
-          : "";
+  if (Array.isArray(data)) {
+    balance = data[0];
+  }
 
-        card.append(heading, message, date);
+  if (balance && typeof balance === "object") {
+    balance = balance.balance ?? balance.eco_coin ?? 0;
+  }
 
-        if (!notification.is_read) {
-          const button = document.createElement("button");
-          button.textContent = "O‘qildi deb belgilash";
+  element.textContent = "🪙 " + (balance ?? 0) + " EcoCoin";
+}
 
-          button.addEventListener("click", async () => {
-            button.disabled = true;
 
-            const { error } = await supabaseClient
-              .from("Notifications")
-              .update({ is_read: true })
-              .eq("id", notification.id)
-              .eq("student_id", currentStudentId);
+// NATIJALAR
+async function loadMyResults(student) {
+  const container = document.getElementById("myResults");
 
-            if (error) {
-              alert("Xatolik: " + error.message);
-              button.disabled = false;
-              return;
-            }
+  const { data: results, error } = await supabaseClient
+    .from("Results")
+    .select("*")
+    .eq("student_id", student.id)
+    .order("completed_at", { ascending: false });
 
-            await loadNotifications();
-          });
+  if (error) {
+    console.error("Natijalar xatoligi:", error);
+    container.textContent = "Natijalarni yuklashda xatolik.";
+    return;
+  }
 
-          card.appendChild(button);
-        } else {
-          const readLabel = document.createElement("p");
-          readLabel.textContent = "✓ O‘qilgan";
-          card.appendChild(readLabel);
+  if (!results || results.length === 0) {
+    container.textContent = "Hozircha test natijalari mavjud emas.";
+    return;
+  }
+
+  const testIds = [...new Set(results.map(r => r.test_id))];
+
+  const { data: tests, error: testsError } = await supabaseClient
+    .from("tests")
+    .select("id, title, book_id")
+    .in("id", testIds);
+
+  if (testsError) {
+    console.error("Testlarni olishda xatolik:", testsError);
+  }
+
+  const testMap = {};
+  (tests || []).forEach(test => {
+    testMap[test.id] = test;
+  });
+
+  container.innerHTML = "";
+
+  results.forEach(result => {
+    const test = testMap[result.test_id];
+    const item = document.createElement("div");
+
+    item.className = "result-item";
+
+    const title = document.createElement("h3");
+    title.textContent = test ? test.title : "Test";
+
+    const percentage = document.createElement("p");
+    percentage.textContent =
+      "Natija: " + result.percentage + "%";
+
+    const score = document.createElement("p");
+    score.textContent = "Ball: " + result.score;
+
+    const date = document.createElement("small");
+    date.textContent = result.completed_at
+      ? new Date(result.completed_at).toLocaleString("uz-UZ")
+      : "";
+
+    item.append(title, percentage, score, date);
+    container.appendChild(item);
+  });
+}
+
+
+// BILDIRISHNOMALAR
+async function loadNotifications(student) {
+  const container = document.getElementById("notificationsList");
+
+  const { data: notifications, error } = await supabaseClient
+    .from("Notifications")
+    .select("*")
+    .eq("student_id", student.id)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("Bildirishnoma xatoligi:", error);
+    container.textContent =
+      "Bildirishnomalarni yuklashda xatolik.";
+    return;
+  }
+
+  if (!notifications || notifications.length === 0) {
+    container.textContent = "Hozircha bildirishnomalar yo‘q.";
+    return;
+  }
+
+  container.innerHTML = "";
+
+  notifications.forEach(notification => {
+    const item = document.createElement("div");
+    item.className = "notification-item";
+
+    const title = document.createElement("h3");
+    title.textContent = notification.title;
+
+    const message = document.createElement("p");
+    message.textContent = notification.message;
+
+    const date = document.createElement("small");
+    date.textContent = notification.created_at
+      ? new Date(notification.created_at).toLocaleString("uz-UZ")
+      : "";
+
+    item.append(title, message, date);
+
+    if (notification.is_read) {
+      const readText = document.createElement("p");
+      readText.textContent = "✓ O‘qilgan";
+      item.appendChild(readText);
+    } else {
+      const button = document.createElement("button");
+      button.textContent = "O‘qildi deb belgilash";
+
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+
+        const { error: updateError } = await supabaseClient
+          .from("Notifications")
+          .update({ is_read: true })
+          .eq("id", notification.id)
+          .eq("student_id", student.id);
+
+        if (updateError) {
+          console.error(updateError);
+          button.disabled = false;
+          alert("Xatolik yuz berdi.");
+          return;
         }
 
-        container.appendChild(card);
+        loadNotifications(student);
       });
 
-    } catch (error) {
-      console.error("Bildirishnomalar xatosi:", error);
-      container.textContent =
-        "Bildirishnomalarni yuklashda xatolik: " + error.message;
+      item.appendChild(button);
     }
+
+    container.appendChild(item);
+  });
+}
+
+
+// CHIQISH
+async function logout() {
+  const { error } = await supabaseClient.auth.signOut();
+
+  sessionStorage.clear();
+
+  if (error) {
+    console.error("Chiqishda xatolik:", error);
   }
 
-  async function loadMyEcoCoins() {
-    const coinElement = document.getElementById("ecoCoins");
+  location.href = "login.html";
+}
 
-    try {
-      const { data, error } = await supabaseClient.rpc(
-        "get_my_eco_coin_balance"
-      );
 
-      if (error) throw error;
+// BOSHLANG‘ICH YUKLASH
+async function initializeDashboard() {
+  const student = await getCurrentStudent();
 
-      coinElement.textContent = "🪙 " + (data ?? 0) + " EcoCoin";
+  if (!student) return;
 
-    } catch (error) {
-      console.error("EcoCoin yuklash xatosi:", error);
-      coinElement.textContent = "EcoCoin yuklanmadi.";
-    }
-  }
+  await Promise.all([
+    loadMyEcoCoins(),
+    loadMyResults(student),
+    loadNotifications(student)
+  ]);
+}
 
-  async function loadMyResults() {
-    const container = document.getElementById("myResults");
-
-    try {
-      if (!currentStudentId) await getCurrentStudent();
-
-      const { data: results, error: resultsError } =
-        await supabaseClient
-          .from("Results")
-          .select("*")
-          .eq("student_id", currentStudentId)
-          .order("completed_at", { ascending: false });
-
-      if (resultsError) throw resultsError;
-
-      if (!results || results.length === 0) {
-        container.textContent =
-          "Hozircha topshirilgan testlar yo‘q.";
-        return;
-      }
-
-      const testIds = [...new Set(results.map(r => r.test_id))];
-
-      const { data: tests, error: testsError } =
-        await supabaseClient
-          .from("tests")
-          .select("id, title, book_id")
-          .in("id", testIds);
-
-      if (testsError) throw testsError;
-
-      const bookIds = [...new Set(
-        (tests || []).map(t => t.book_id).filter(Boolean)
-      )];
-
-      let books = [];
-
-      if (bookIds.length > 0) {
-        const { data, error } = await supabaseClient
-          .from("books")
-          .select("id, title")
-          .in("id", bookIds);
-
-        if (error) throw error;
-        books = data || [];
-      }
-
-      container.innerHTML = "";
-
-      results.forEach(result => {
-        const test = (tests || []).find(
-          t => String(t.id) === String(result.test_id)
-        );
-
-        const book = test
-          ? books.find(b => String(b.id) === String(test.book_id))
-          : null;
-
-        const card = document.createElement("div");
-        card.className = "card";
-
-        const heading = document.createElement("h3");
-        heading.textContent = test?.title || "Test";
-
-        const bookName = document.createElement("p");
-        bookName.textContent =
-          "Kitob: " + (book?.title || "Noma’lum");
-
-        const score = document.createElement("p");
-        score.textContent = "To‘g‘ri javoblar: " + result.score;
-
-        const percentage = document.createElement("p");
-        percentage.textContent = "Natija: " + result.percentage + "%";
-
-        const date = document.createElement("p");
-        date.textContent = "Topshirilgan vaqt: " +
-          (result.completed_at
-            ? new Date(result.completed_at).toLocaleString("uz-UZ")
-            : "Noma’lum");
-
-        card.append(heading, bookName, score, percentage, date);
-        container.appendChild(card);
-      });
-
-    } catch (error) {
-      console.error("Natijalarni yuklash xatosi:", error);
-      container.textContent = "Xatolik: " + error.message;
-    }
-  }
-
-  async function initDashboard() {
-    try {
-      await getCurrentStudent();
-
-      await Promise.all([
-        loadNotifications(),
-        loadMyResults(),
-        loadMyEcoCoins()
-      ]);
-
-    } catch (error) {
-      console.error("Kabinet yuklash xatosi:", error);
-      document.getElementById("myResults").textContent =
-        "Xatolik: " + error.message;
-      document.getElementById("notificationsList").textContent =
-        "Bildirishnomalar yuklanmadi.";
-    }
-  }
-
-  initDashboard();
+initializeDashboard();
 </script>
 
 </body>
