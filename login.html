@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="uz">
 <head>
@@ -5,7 +6,48 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>EcoRead — Kirish</title>
   <link rel="stylesheet" href="style.css">
+
+  <style>
+    .login-card {
+      max-width: 450px;
+      margin: 30px auto;
+      padding: 25px;
+    }
+
+    .login-card input,
+    .login-card button {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 12px;
+      margin: 10px 0;
+    }
+
+    .role-buttons {
+      display: flex;
+      gap: 10px;
+      margin: 15px 0;
+    }
+
+    .role-buttons button {
+      flex: 1;
+      cursor: pointer;
+    }
+
+    .selected {
+      background: #176b45;
+      color: white;
+    }
+
+    #teacherForm {
+      display: none;
+    }
+
+    #loginMessage {
+      overflow-wrap: anywhere;
+    }
+  </style>
 </head>
+
 <body>
   <header>
     <h1>EcoRead</h1>
@@ -13,32 +55,156 @@
   </header>
 
   <main>
-    <section class="card">
+    <section class="card login-card">
       <h2>Hisobingizga kiring</h2>
-      <form id="loginForm">
+
+      <div class="role-buttons">
+        <button type="button" id="studentTab" class="selected">
+          O‘quvchi
+        </button>
+
+        <button type="button" id="teacherTab">
+          O‘qituvchi
+        </button>
+      </div>
+
+      <form id="studentForm">
         <label for="studentCode">O‘quvchi ID raqami</label>
-        <input id="studentCode" type="text" required
-          placeholder="ID raqamingizni kiriting">
-        <button type="submit">Kirish</button>
+        <input
+          id="studentCode"
+          type="text"
+          required
+          placeholder="O‘quvchi ID raqamingiz"
+        >
+        <button type="submit">O‘quvchi sifatida kirish</button>
       </form>
+
+      <form id="teacherForm">
+        <label for="teacherCode">O‘qituvchi ID raqami</label>
+        <input
+          id="teacherCode"
+          type="text"
+          required
+          placeholder="Masalan: TEACHER001"
+        >
+
+        <label for="teacherEmail">Email</label>
+        <input
+          id="teacherEmail"
+          type="email"
+          required
+          placeholder="Email manzilingiz"
+        >
+
+        <label for="teacherPassword">Parol</label>
+        <input
+          id="teacherPassword"
+          type="password"
+          required
+          placeholder="Parolingiz"
+        >
+
+        <button type="submit">O‘qituvchi sifatida kirish</button>
+      </form>
+
       <p id="loginMessage"></p>
     </section>
   </main>
 
-  <script src="script.js"></script>
-  <script>
-    document.getElementById("loginForm").addEventListener("submit", function(event) {
-      event.preventDefault();
-      const code = document.getElementById("studentCode").value;
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
 
-      if (login(code)) {
-        document.getElementById("loginMessage").textContent =
-          "Kirish so‘rovi qabul qilindi. Login tizimi hali server bilan ulanmagan.";
+  <script>
+    const studentTab = document.getElementById("studentTab");
+    const teacherTab = document.getElementById("teacherTab");
+    const studentForm = document.getElementById("studentForm");
+    const teacherForm = document.getElementById("teacherForm");
+    const message = document.getElementById("loginMessage");
+
+    studentTab.addEventListener("click", () => {
+      studentForm.style.display = "block";
+      teacherForm.style.display = "none";
+      studentTab.classList.add("selected");
+      teacherTab.classList.remove("selected");
+      message.textContent = "";
+    });
+
+    teacherTab.addEventListener("click", () => {
+      studentForm.style.display = "none";
+      teacherForm.style.display = "block";
+      teacherTab.classList.add("selected");
+      studentTab.classList.remove("selected");
+      message.textContent = "";
+    });
+
+    studentForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const code = document.getElementById("studentCode").value.trim();
+
+      message.textContent = "Tekshirilmoqda...";
+
+      const { data, error } = await supabaseClient
+        .from("students")
+        .select("id, full_name, student_code")
+        .eq("student_code", code)
+        .maybeSingle();
+
+      if (error) {
+        message.textContent = "Xatolik: " + error.message;
+        return;
       }
+
+      if (!data) {
+        message.textContent = "Bunday o‘quvchi ID raqami topilmadi.";
+        return;
+      }
+
+      sessionStorage.setItem("student", JSON.stringify(data));
+      sessionStorage.setItem("userRole", "student");
+
+      location.href = "dashboard.html";
+    });
+
+    teacherForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const code = document.getElementById("teacherCode").value.trim();
+      const email = document.getElementById("teacherEmail").value.trim();
+      const password = document.getElementById("teacherPassword").value;
+
+      message.textContent = "O‘qituvchi tekshirilmoqda...";
+
+      const { data: authData, error: authError } =
+        await supabaseClient.auth.signInWithPassword({
+          email: email,
+          password: password
+        });
+
+      if (authError) {
+        message.textContent = "Email yoki parol noto‘g‘ri.";
+        return;
+      }
+
+      const { data: teacher, error: teacherError } =
+        await supabaseClient
+          .from("teachers")
+          .select("id, full_name, teacher_code, user_id")
+          .eq("teacher_code", code)
+          .eq("user_id", authData.user.id)
+          .maybeSingle();
+
+      if (teacherError || !teacher) {
+        await supabaseClient.auth.signOut();
+        message.textContent = "O‘qituvchi ID raqami noto‘g‘ri yoki hisob bog‘lanmagan.";
+        return;
+      }
+
+      sessionStorage.setItem("teacher", JSON.stringify(teacher));
+      sessionStorage.setItem("userRole", "teacher");
+
+      location.href = "teacher.html";
     });
   </script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-config.js"></script>
-<script src="script.js"></script>
 </body>
 </html>
