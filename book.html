@@ -1,0 +1,113 @@
+
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EcoRead — Kitob</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 25px;
+      font-family: Arial, sans-serif;
+      background: #f2f8f4;
+      color: #173b2b;
+    }
+    main {
+      max-width: 800px;
+      margin: 30px auto;
+      background: white;
+      padding: 25px;
+      border-radius: 15px;
+    }
+    img {
+      width: 180px;
+      max-width: 100%;
+      border-radius: 10px;
+    }
+    h1, h2 { color: #176b45; }
+    .test {
+      padding: 15px;
+      margin: 12px 0;
+      background: #f2f8f4;
+      border-radius: 10px;
+    }
+    a { color: #176b45; }
+  </style>
+</head>
+<body>
+  <main>
+    <a href="books.html">← Kutubxonaga qaytish</a>
+    <div id="content">Kitob yuklanmoqda...</div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+
+  <script>
+    const content = document.getElementById("content");
+
+    function safe(value) {
+      return String(value ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;",
+        '"': "&quot;", "'": "&#39;"
+      })[c]);
+    }
+
+    async function loadBook() {
+      const id = new URLSearchParams(location.search).get("id");
+
+      if (!id || !/^\d+$/.test(id)) {
+        content.textContent = "Kitob ID raqami noto‘g‘ri.";
+        return;
+      }
+
+      try {
+        const { data: book, error } = await supabaseClient
+          .from("books")
+          .select("*")
+          .eq("id", id)
+          .single();
+
+        if (error) throw error;
+
+        const { data: tests, error: testError } = await supabaseClient
+          .from("tests")
+          .select("id, title, deadline")
+          .eq("book_id", id);
+
+        if (testError) throw testError;
+
+        content.innerHTML = `
+          ${book.cover_url ? `<img src="${safe(book.cover_url)}" alt="Kitob muqovasi">` : ""}
+          <h1>${safe(book.title)}</h1>
+          <p><strong>Muallif:</strong> ${safe(book.author)}</p>
+          <p><strong>Kategoriya:</strong> ${safe(book.category)}</p>
+          <p>${safe(book.description)}</p>
+          <h2>Kitob testlari</h2>
+          <div id="tests"></div>
+        `;
+
+        const testContainer = document.getElementById("tests");
+
+        if (!tests || tests.length === 0) {
+          testContainer.textContent = "Bu kitob uchun testlar hali qo‘shilmagan.";
+          return;
+        }
+
+        testContainer.innerHTML = tests.map(test => `
+          <div class="test">
+            <strong>${safe(test.title)}</strong>
+            <p>Muddati: ${safe(test.deadline)}</p>
+          </div>
+        `).join("");
+
+      } catch (error) {
+        content.textContent = "Xatolik: " + error.message;
+      }
+    }
+
+    loadBook();
+  </script>
+</body>
+</html>
