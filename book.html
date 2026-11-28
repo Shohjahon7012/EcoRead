@@ -5,400 +5,281 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>EcoRead — Kitob</title>
-
-  <style>
-    body {
-      margin: 0;
-      padding: 25px;
-      font-family: Arial, sans-serif;
-      background: #f2f8f4;
-      color: #173b2b;
-    }
-
-    main {
-      max-width: 800px;
-      margin: 30px auto;
-      background: white;
-      padding: 25px;
-      border-radius: 15px;
-    }
-
-    img {
-      width: 180px;
-      max-width: 100%;
-      border-radius: 10px;
-    }
-
-    h1, h2 { color: #176b45; }
-
-    .test {
-      padding: 18px;
-      margin: 15px 0;
-      background: #f2f8f4;
-      border-radius: 10px;
-    }
-
-    .test-button {
-      width: 100%;
-      text-align: left;
-      border: none;
-      background: #e1f1e7;
-      color: #176b45;
-      padding: 15px;
-      border-radius: 8px;
-      font-size: 17px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-
-    .test-button:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-
-    .question {
-      background: white;
-      padding: 15px;
-      margin-top: 15px;
-      border-radius: 10px;
-      border: 1px solid #dce9df;
-    }
-
-    .answer {
-      display: block;
-      padding: 10px;
-      margin: 8px 0;
-      background: #f2f8f4;
-      border-radius: 7px;
-      cursor: pointer;
-    }
-
-    .answer input { margin-right: 8px; }
-
-    .submit-button {
-      background: #176b45;
-      color: white;
-      border: none;
-      padding: 13px 20px;
-      border-radius: 8px;
-      cursor: pointer;
-      margin-top: 15px;
-    }
-
-    .submit-button:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-
-    .result {
-      font-weight: bold;
-      margin-top: 15px;
-      font-size: 18px;
-    }
-
-    .completed {
-      background: #e1f1e7;
-      border: 1px solid #9ac9a8;
-      padding: 15px;
-      border-radius: 10px;
-      margin-top: 12px;
-    }
-
-    a { color: #176b45; }
-  </style>
+  <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
-  <main>
+  <main class="container">
     <a href="books.html">← Kutubxonaga qaytish</a>
-    <div id="content">Kitob yuklanmoqda...</div>
+    <h1 id="bookTitle">Kitob yuklanmoqda...</h1>
+    <p id="bookDescription"></p>
+    <h2>Testlar</h2>
+    <div id="testsList">Testlar yuklanmoqda...</div>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
+  <script src="script.js"></script>
 
   <script>
-    const content = document.getElementById("content");
+    const params = new URLSearchParams(location.search);
+    const bookId = params.get("id");
+
+    const bookTitle = document.getElementById("bookTitle");
+    const bookDescription = document.getElementById("bookDescription");
+    const testsList = document.getElementById("testsList");
 
     function safe(value) {
-      return String(value ?? "").replace(/[&<>"']/g, c => ({
+      return String(value ?? "").replace(/[&<>"']/g, char => ({
         "&": "&amp;",
         "<": "&lt;",
         ">": "&gt;",
         '"': "&quot;",
         "'": "&#39;"
-      })[c]);
-    }
-
-    function formatDate(value) {
-      return value ? new Date(value).toLocaleString("uz-UZ") : "Noma’lum";
+      })[char]);
     }
 
     async function loadBook() {
-      const id = new URLSearchParams(location.search).get("id");
-
-      if (!id || !/^\d+$/.test(id)) {
-        content.textContent = "Kitob ID raqami noto‘g‘ri.";
+      if (!bookId) {
+        testsList.textContent = "Kitob ID topilmadi.";
         return;
       }
 
-      try {
-        const { data: authData, error: authError } =
-          await supabaseClient.auth.getUser();
+      const { data: { user }, error: authError } =
+        await supabaseClient.auth.getUser();
 
-        if (authError) throw authError;
-        if (!authData.user) throw new Error("Iltimos, tizimga qayta kiring.");
+      if (authError || !user) {
+        location.href = "login.html";
+        return;
+      }
 
-        const savedStudent = JSON.parse(
-          sessionStorage.getItem("student") || "null"
+      const studentCode = sessionStorage.getItem("studentCode");
+
+      if (!studentCode) {
+        testsList.textContent = "O‘quvchi ma’lumotlari topilmadi. Qayta tizimga kiring.";
+        return;
+      }
+
+      const { data: student, error: studentError } = await supabaseClient
+        .from("Students")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("student_code", studentCode)
+        .single();
+
+      if (studentError || !student) {
+        testsList.textContent = "O‘quvchi ma’lumotlarini yuklab bo‘lmadi.";
+        return;
+      }
+
+      const { data: book, error: bookError } = await supabaseClient
+        .from("books")
+        .select("*")
+        .eq("id", bookId)
+        .single();
+
+      if (bookError || !book) {
+        bookTitle.textContent = "Kitob topilmadi";
+        testsList.textContent = "Kitobni yuklashda xatolik yuz berdi.";
+        return;
+      }
+
+      bookTitle.textContent = book.title;
+      bookDescription.textContent = book.description || "";
+
+      const { data: tests, error: testsError } = await supabaseClient
+        .from("tests")
+        .select("*")
+        .eq("book_id", bookId)
+        .order("id", { ascending: true });
+
+      if (testsError) {
+        testsList.textContent = "Testlarni yuklashda xatolik: " + testsError.message;
+        return;
+      }
+
+      const { data: results, error: resultsError } = await supabaseClient
+        .from("Results")
+        .select("test_id, score, percentage, completed_at")
+        .eq("student_id", student.id);
+
+      if (resultsError) {
+        testsList.textContent = "Natijalarni yuklashda xatolik: " + resultsError.message;
+        return;
+      }
+
+      if (!tests || tests.length === 0) {
+        testsList.textContent = "Hozircha bu kitob uchun test mavjud emas.";
+        return;
+      }
+
+      testsList.innerHTML = "";
+
+      tests.forEach(test => {
+        const previousResult = results.find(
+          result => String(result.test_id) === String(test.id)
         );
 
-        if (!savedStudent) {
-          throw new Error("O‘quvchi ma’lumoti topilmadi.");
-        }
+        const card = document.createElement("article");
+        card.className = "test-card";
 
-        const { data: student, error: studentError } =
-          await supabaseClient
-            .from("Students")
-            .select("id")
-            .eq("user_id", authData.user.id)
-            .eq("student_code", savedStudent.student_code)
-            .single();
+        const title = document.createElement("h3");
+        title.textContent = test.title;
+        card.appendChild(title);
 
-        if (studentError) throw studentError;
+        if (previousResult) {
+          const message = document.createElement("p");
+          message.textContent =
+            "Siz bu testni avval topshirgansiz! Natija: " +
+            previousResult.score + " ta to‘g‘ri javob, " +
+            previousResult.percentage + "%.";
 
-        const { data: book, error } = await supabaseClient
-          .from("books")
-          .select("*")
-          .eq("id", id)
-          .single();
+          card.appendChild(message);
 
-        if (error) throw error;
+          const date = document.createElement("p");
+          date.textContent = "Topshirilgan vaqt: " +
+            new Date(previousResult.completed_at).toLocaleString("uz-UZ");
 
-        const { data: tests, error: testError } = await supabaseClient
-          .from("tests")
-          .select("id, title, deadline, questions")
-          .eq("book_id", id)
-          .order("id");
-
-        if (testError) throw testError;
-
-        const testIds = (tests || []).map(t => t.id);
-        let results = [];
-
-        if (testIds.length > 0) {
-          const { data, error: resultsError } = await supabaseClient
-            .from("Results")
-            .select("test_id, score, percentage, completed_at")
-            .eq("student_id", student.id)
-            .in("test_id", testIds);
-
-          if (resultsError) throw resultsError;
-          results = data || [];
-        }
-
-        content.innerHTML = `
-          ${book.cover_url ? `<img src="${safe(book.cover_url)}" alt="Kitob muqovasi">` : ""}
-          <h1>${safe(book.title)}</h1>
-          <p><strong>Muallif:</strong> ${safe(book.author)}</p>
-          <p><strong>Kategoriya:</strong> ${safe(book.category)}</p>
-          <p>${safe(book.description)}</p>
-          <h2>Kitob testlari</h2>
-          <div id="tests"></div>
-        `;
-
-        const testContainer = document.getElementById("tests");
-
-        if (!tests || tests.length === 0) {
-          testContainer.textContent = "Bu kitob uchun testlar hali qo‘shilmagan.";
-          return;
-        }
-
-        tests.forEach(test => {
-          const testBox = document.createElement("div");
-          testBox.className = "test";
-
+          card.appendChild(date);
+        } else {
           const button = document.createElement("button");
-          button.className = "test-button";
-          button.textContent = test.title;
+          button.textContent = "Testni boshlash";
+          button.addEventListener("click", () => showTest(test, student));
+          card.appendChild(button);
+        }
 
-          const deadline = document.createElement("p");
-          deadline.textContent = "Muddati: " + formatDate(test.deadline);
-
-          const quizArea = document.createElement("div");
-          quizArea.hidden = true;
-
-          const previousResult = results.find(
-            r => String(r.test_id) === String(test.id)
-          );
-
-          if (previousResult) {
-            button.disabled = true;
-
-            quizArea.hidden = false;
-            quizArea.innerHTML = `
-              <div class="completed">
-                <h3>✅ Siz bu testni avval topshirgansiz!</h3>
-                <p>To‘g‘ri javoblar: ${safe(previousResult.score)}</p>
-                <p>Natijangiz: ${safe(previousResult.percentage)}%</p>
-                <p>Topshirilgan vaqt: ${formatDate(previousResult.completed_at)}</p>
-              </div>
-            `;
-          } else if (test.deadline && new Date(test.deadline) <= new Date()) {
-            button.disabled = true;
-            quizArea.textContent = "Bu testning muddati tugagan.";
-          } else {
-            button.addEventListener("click", () => {
-              quizArea.hidden = !quizArea.hidden;
-            });
-
-            showQuestions(test, quizArea, student);
-          }
-
-          testBox.appendChild(button);
-          testBox.appendChild(deadline);
-          testBox.appendChild(quizArea);
-          testContainer.appendChild(testBox);
-        });
-
-      } catch (error) {
-        console.error(error);
-        content.textContent = "Xatolik: " + error.message;
-      }
+        testsList.appendChild(card);
+      });
     }
 
-    async function showQuestions(test, container, student) {
-      const questions = Array.isArray(test.questions)
-        ? test.questions
-        : [];
+    function showTest(test, student) {
+      const questions = test.questions;
 
-      if (questions.length === 0) {
-        container.textContent = "Bu testda savollar yo‘q.";
+      if (!Array.isArray(questions) || questions.length === 0) {
+        alert("Bu testda savollar mavjud emas.");
         return;
       }
 
+      testsList.innerHTML = "";
+
+      const heading = document.createElement("h2");
+      heading.textContent = test.title;
+      testsList.appendChild(heading);
+
       const form = document.createElement("form");
+      form.id = "quizForm";
 
       questions.forEach((question, index) => {
-        const questionBox = document.createElement("div");
-        questionBox.className = "question";
+        const section = document.createElement("section");
+        section.className = "question";
 
         const title = document.createElement("h3");
-        title.textContent = `${index + 1}. ${question.question}`;
-        questionBox.appendChild(title);
+        title.textContent = (index + 1) + ". " + question.question;
+        section.appendChild(title);
 
-        question.options.forEach((option, optionIndex) => {
+        (question.options || []).forEach((option, optionIndex) => {
           const label = document.createElement("label");
-          label.className = "answer";
+          label.style.display = "block";
 
-          const radio = document.createElement("input");
-          radio.type = "radio";
-          radio.name = `question-${index}`;
-          radio.value = optionIndex;
-          radio.required = true;
+          const input = document.createElement("input");
+          input.type = "radio";
+          input.name = "question_" + index;
+          input.value = optionIndex;
+          input.required = true;
 
-          label.appendChild(radio);
-          label.appendChild(document.createTextNode(
-            String.fromCharCode(65 + optionIndex) + ") " + option
-          ));
-
-          questionBox.appendChild(label);
+          label.appendChild(input);
+          label.appendChild(document.createTextNode(" " + option));
+          section.appendChild(label);
         });
 
-        form.appendChild(questionBox);
+        form.appendChild(section);
       });
 
-      const submit = document.createElement("button");
-      submit.type = "submit";
-      submit.className = "submit-button";
-      submit.textContent = "Testni yakunlash";
-      form.appendChild(submit);
+      const submitButton = document.createElement("button");
+      submitButton.type = "submit";
+      submitButton.textContent = "Testni yakunlash";
+      form.appendChild(submitButton);
 
-      const result = document.createElement("p");
-      result.className = "result";
-
-      let submitting = false;
+      const message = document.createElement("p");
+      message.id = "quizMessage";
+      form.appendChild(message);
 
       form.addEventListener("submit", async event => {
         event.preventDefault();
 
-        if (submitting) return;
-        submitting = true;
-        submit.disabled = true;
-        result.textContent = "Natija saqlanmoqda...";
+        if (submitButton.disabled) return;
 
-        try {
-          const answers = [];
-          let correct = 0;
+        submitButton.disabled = true;
+        submitButton.textContent = "Saqlanmoqda...";
+        message.textContent = "";
 
-          questions.forEach((question, index) => {
-            const selected = form.querySelector(
-              `input[name="question-${index}"]:checked`
-            );
+        let correct = 0;
+        const answers = [];
 
-            const selectedAnswer = selected
-              ? Number(selected.value)
-              : null;
-
-            answers.push({
-              question_index: index,
-              selected_answer: selectedAnswer
-            });
-
-            if (
-              selectedAnswer !== null &&
-              selectedAnswer === Number(question.answer)
-            ) {
-              correct++;
-            }
-          });
-
-          const percentage = Math.round(
-            correct / questions.length * 100
+        questions.forEach((question, index) => {
+          const selected = form.querySelector(
+            'input[name="question_' + index + '"]:checked'
           );
 
-          const { error: saveError } = await supabaseClient
-            .from("Results")
-            .insert({
-              student_id: student.id,
-              test_id: test.id,
-              score: correct,
-              percentage,
-              answers
-            });
+          const selectedAnswer = Number(selected.value);
 
-          if (saveError) {
-            if (saveError.code === "23505") {
-              result.textContent = "Siz bu testni avval topshirgansiz!";
-              form.remove();
-              return;
-            }
+          answers.push({
+            question_index: index,
+            selected_answer: selectedAnswer
+          });
 
-            throw saveError;
+          if (selectedAnswer === Number(question.correctAnswer)) {
+            correct++;
+          }
+        });
+
+        const percentage = Math.round((correct / questions.length) * 100);
+
+        const { error: saveError } = await supabaseClient
+          .from("Results")
+          .insert({
+            student_id: student.id,
+            test_id: test.id,
+            score: correct,
+            percentage: percentage,
+            answers: answers
+          });
+
+        if (saveError) {
+          const duplicate =
+            saveError.code === "23505" ||
+            saveError.message?.includes("duplicate key") ||
+            saveError.message?.includes("results_one_attempt_per_student") ||
+            saveError.details?.includes("results_one_attempt_per_student");
+
+          if (duplicate) {
+            message.textContent = "Siz bu testni avval topshirgansiz!";
+            form.remove();
+            return;
           }
 
-          result.textContent =
-            `Natija: ${correct}/${questions.length} ta to‘g‘ri. ${percentage}% — Natija saqlandi!`;
-
-          form.remove();
-
-          const completed = document.createElement("div");
-          completed.className = "completed";
-          completed.textContent = "✅ Test muvaffaqiyatli topshirildi. Bu testni qayta ishlay olmaysiz.";
-          container.appendChild(completed);
-
-        } catch (error) {
-          result.textContent = "Xatolik: " + error.message;
-          submitting = false;
-          submit.disabled = false;
+          message.textContent = "Xatolik: " + saveError.message;
+          submitButton.disabled = false;
+          submitButton.textContent = "Testni yakunlash";
+          return;
         }
+
+        form.innerHTML = `
+          <h2>Test yakunlandi!</h2>
+          <p>To‘g‘ri javoblar: ${correct} / ${questions.length}</p>
+          <p>Natijangiz: ${percentage}%</p>
+          <p>Natija muvaffaqiyatli saqlandi.</p>
+          <a href="book.html?id=${encodeURIComponent(bookId)}">
+            Kitobga qaytish
+          </a>
+        `;
       });
 
-      container.appendChild(form);
-      container.appendChild(result);
+      testsList.appendChild(form);
     }
 
-    loadBook();
+    loadBook().catch(error => {
+      testsList.textContent = "Xatolik: " + error.message;
+    });
   </script>
 </body>
 </html>
