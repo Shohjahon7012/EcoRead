@@ -6,14 +6,289 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>EcoRead — Kitob</title>
   <link rel="stylesheet" href="style.css">
+
+  <style>
+    body {
+      min-height: 100vh;
+      background: #f3f8f5;
+      color: #102c22;
+    }
+
+    .book-page {
+      max-width: 1050px;
+      margin: 0 auto;
+      padding: 35px 22px 70px;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #13845a;
+      font-weight: 800;
+      margin-bottom: 24px;
+      transition: .2s;
+    }
+
+    .back-link:hover {
+      transform: translateX(-4px);
+      color: #0b5038;
+    }
+
+    .book-hero {
+      background: linear-gradient(135deg, #0b5038, #13845a);
+      color: white;
+      border-radius: 24px;
+      padding: 38px;
+      margin-bottom: 30px;
+      box-shadow: 0 15px 35px rgba(11, 80, 56, .13);
+    }
+
+    .book-label {
+      display: inline-block;
+      color: #c8f1d9;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      margin-bottom: 14px;
+    }
+
+    .book-hero h1 {
+      color: white;
+      font-size: clamp(28px, 5vw, 42px);
+      margin: 0 0 15px;
+      line-height: 1.2;
+    }
+
+    .book-hero p {
+      color: #e0f2e7;
+      font-size: 16px;
+      line-height: 1.8;
+      margin: 0;
+      white-space: pre-wrap;
+    }
+
+    .tests-heading {
+      margin: 35px 0 20px;
+    }
+
+    .tests-heading h2 {
+      font-size: 27px;
+      color: #102c22;
+      margin: 0 0 7px;
+    }
+
+    .tests-heading p {
+      color: #718078;
+      margin: 0;
+    }
+
+    #testsList {
+      display: grid;
+      gap: 18px;
+    }
+
+    .test-card {
+      background: white;
+      border: 1px solid #e5eee8;
+      border-radius: 18px;
+      padding: 25px;
+      box-shadow: 0 6px 22px rgba(16, 44, 34, .05);
+      transition: .25s;
+    }
+
+    .test-card:hover {
+      border-color: #b7ddc5;
+      transform: translateY(-3px);
+      box-shadow: 0 13px 28px rgba(16, 44, 34, .08);
+    }
+
+    .test-card h3 {
+      color: #102c22;
+      font-size: 20px;
+      margin: 0 0 13px;
+    }
+
+    .test-card p {
+      color: #718078;
+      line-height: 1.7;
+    }
+
+    button {
+      border: none;
+      border-radius: 11px;
+      padding: 13px 21px;
+      background: #13845a;
+      color: white;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: .2s;
+    }
+
+    button:hover {
+      background: #0b5038;
+      transform: translateY(-2px);
+    }
+
+    button:disabled {
+      opacity: .65;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    #quizForm {
+      background: white;
+      border: 1px solid #e5eee8;
+      border-radius: 20px;
+      padding: 30px;
+      box-shadow: 0 8px 28px rgba(16, 44, 34, .06);
+    }
+
+    #quizForm > h2 {
+      color: #102c22;
+      font-size: 25px;
+      margin: 0 0 25px;
+    }
+
+    .question {
+      background: #f8fbf9;
+      border: 1px solid #e5eee8;
+      border-radius: 15px;
+      padding: 23px;
+      margin-bottom: 18px;
+    }
+
+    .question h3 {
+      color: #102c22;
+      font-size: 19px;
+      line-height: 1.6;
+      margin: 0 0 17px;
+    }
+
+    .question label {
+      display: flex !important;
+      align-items: center;
+      gap: 12px;
+      background: white;
+      border: 1px solid #e2ece5;
+      border-radius: 11px;
+      padding: 14px 16px;
+      margin: 9px 0;
+      color: #354d40;
+      cursor: pointer;
+      transition: .2s;
+      line-height: 1.5;
+    }
+
+    .question label:hover {
+      border-color: #13845a;
+      background: #f0faf4;
+    }
+
+    .question input[type="radio"] {
+      accent-color: #13845a;
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    #quizMessage {
+      color: #d34c4c;
+      font-weight: 700;
+      margin-top: 15px;
+    }
+
+    .quiz-success {
+      background: white;
+      border: 1px solid #cce8d5;
+      border-radius: 20px;
+      padding: 35px;
+      text-align: center;
+      box-shadow: 0 8px 28px rgba(16, 44, 34, .06);
+    }
+
+    .quiz-success h2 {
+      color: #13845a;
+      font-size: 29px;
+    }
+
+    .quiz-success p {
+      color: #718078;
+      line-height: 1.8;
+    }
+
+    .quiz-success a {
+      display: inline-block;
+      margin-top: 15px;
+      background: #13845a;
+      color: white;
+      padding: 13px 21px;
+      border-radius: 10px;
+      font-weight: 800;
+    }
+
+    .empty-message {
+      background: white;
+      padding: 30px;
+      border-radius: 16px;
+      color: #718078;
+      border: 1px solid #e5eee8;
+    }
+
+    @media (max-width: 600px) {
+      .book-page {
+        padding: 22px 14px 45px;
+      }
+
+      .book-hero {
+        padding: 27px 21px;
+        border-radius: 18px;
+      }
+
+      .test-card {
+        padding: 20px;
+      }
+
+      #quizForm {
+        padding: 17px;
+      }
+
+      .question {
+        padding: 16px;
+      }
+
+      .question h3 {
+        font-size: 17px;
+      }
+
+      .quiz-success {
+        padding: 25px 17px;
+      }
+    }
+  </style>
 </head>
+
 <body>
-  <main class="container">
-    <a href="books.html">← Kutubxonaga qaytish</a>
-    <h1 id="bookTitle">Kitob yuklanmoqda...</h1>
-    <p id="bookDescription"></p>
-    <h2>Testlar</h2>
-    <div id="testsList">Testlar yuklanmoqda...</div>
+  <main class="book-page">
+
+    <a class="back-link" href="books.html">← Kutubxonaga qaytish</a>
+
+    <section class="book-hero">
+      <span class="book-label">ECOREAD • KITOB</span>
+      <h1 id="bookTitle">Kitob yuklanmoqda...</h1>
+      <p id="bookDescription"></p>
+    </section>
+
+    <section class="tests-heading">
+      <h2>📝 Kitob testlari</h2>
+      <p>Bilimingizni sinab ko‘ring va natijangizni kuzating.</p>
+    </section>
+
+    <section id="testsList">
+      <p class="empty-message">Testlar yuklanmoqda...</p>
+    </section>
+
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -27,16 +302,6 @@
     const bookTitle = document.getElementById("bookTitle");
     const bookDescription = document.getElementById("bookDescription");
     const testsList = document.getElementById("testsList");
-
-    function safe(value) {
-      return String(value ?? "").replace(/[&<>"']/g, char => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-      })[char]);
-    }
 
     async function loadBook() {
       if (!bookId) {
@@ -178,7 +443,6 @@
 
         (question.options || []).forEach((option, optionIndex) => {
           const label = document.createElement("label");
-          label.style.display = "block";
 
           const input = document.createElement("input");
           input.type = "radio";
@@ -264,13 +528,15 @@
         }
 
         form.innerHTML = `
-          <h2>Test yakunlandi!</h2>
-          <p>To‘g‘ri javoblar: ${correct} / ${questions.length}</p>
-          <p>Natijangiz: ${percentage}%</p>
-          <p>Natija muvaffaqiyatli saqlandi.</p>
-          <a href="book.html?id=${encodeURIComponent(bookId)}">
-            Kitobga qaytish
-          </a>
+          <div class="quiz-success">
+            <h2>🎉 Test yakunlandi!</h2>
+            <p>To‘g‘ri javoblar: ${correct} / ${questions.length}</p>
+            <p>Natijangiz: ${percentage}%</p>
+            <p>Natija muvaffaqiyatli saqlandi.</p>
+            <a href="book.html?id=${encodeURIComponent(bookId)}">
+              Kitobga qaytish
+            </a>
+          </div>
         `;
       });
 
