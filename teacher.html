@@ -9,24 +9,47 @@
   <style>
     .card { margin-bottom: 24px; padding: 20px; }
     .card input, .card select {
-      display: block; width: 100%; margin: 10px 0;
-      padding: 12px; box-sizing: border-box;
+      display: block;
+      width: 100%;
+      margin: 10px 0;
+      padding: 12px;
+      box-sizing: border-box;
     }
-    .question-box, .student-item, .result-item {
-      border: 1px solid #ddd; padding: 15px;
-      border-radius: 10px; margin: 12px 0;
+    .question-box, .student-item, .result-item, .ranking-item {
+      border: 1px solid #ddd;
+      padding: 15px;
+      border-radius: 10px;
+      margin: 12px 0;
     }
     .question-list { padding-left: 20px; }
     button {
-      cursor: pointer; padding: 12px 18px; margin-top: 8px;
+      cursor: pointer;
+      padding: 12px 18px;
+      margin-top: 8px;
     }
-    #status, #bookStatus, #studentStatus { margin: 15px 0; font-weight: bold; }
+    #status, #bookStatus, #studentStatus,
+    #rankingStatus { margin: 15px 0; font-weight: bold; }
     .student-item button { margin-right: 8px; }
     .muted { color: #666; }
     .hidden { display: none; }
+    .ranking-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .rank-number { font-size: 20px; font-weight: bold; }
+    .coin-text { font-weight: bold; }
+    .filter-label { display: block; margin-top: 14px; }
+    .ranking-actions { margin-top: 20px; }
+    .success-text { color: green; }
+    .error-text { color: #c62828; }
+    .small-note { font-size: 13px; color: #666; }
   </style>
 </head>
 <body>
+
 <script>
 if (sessionStorage.getItem("userRole") !== "teacher") {
   location.href = "login.html";
@@ -39,6 +62,7 @@ if (sessionStorage.getItem("userRole") !== "teacher") {
 </header>
 
 <main>
+
   <section class="card">
     <h2>O‘quvchilar</h2>
     <input id="studentSearch" type="search"
@@ -57,6 +81,7 @@ if (sessionStorage.getItem("userRole") !== "teacher") {
     <h2>Kitob qo‘shish</h2>
     <input id="bookTitle" type="text" placeholder="Kitob nomi">
     <input id="bookAuthor" type="text" placeholder="Muallif">
+
     <select id="bookCategory">
       <option value="Badiiy">Badiiy</option>
       <option value="Fantastika">Fantastika</option>
@@ -64,6 +89,7 @@ if (sessionStorage.getItem("userRole") !== "teacher") {
       <option value="Ilmiy">Ilmiy</option>
       <option value="Romantika">Romantika</option>
     </select>
+
     <button type="button" id="addBook">Kitob qo‘shish</button>
     <p id="bookStatus"></p>
   </section>
@@ -103,8 +129,51 @@ if (sessionStorage.getItem("userRole") !== "teacher") {
 
     <h3>Qo‘shilgan savollar: <span id="questionCount">0</span></h3>
     <ol id="questionList" class="question-list"></ol>
+
     <button type="button" id="createTest">Testni saqlash</button>
     <p id="status"></p>
+  </section>
+
+  <!-- YANGI: OYLIK REYTING -->
+  <section class="card">
+    <h2>🏆 O‘quvchilar reytingi</h2>
+    <p class="muted">
+      Testlarni yoki sanalar oralig‘ini tanlang.
+      Tizim eng yuqori natijalarni hisoblaydi.
+    </p>
+
+    <label class="filter-label">Testlarni tanlang (bir nechta tanlash mumkin):</label>
+    <select id="rankingTests" multiple size="5">
+      <option value="">Testlar yuklanmoqda...</option>
+    </select>
+    <p class="small-note">
+      Bir nechta testni tanlash uchun telefon yoki kompyuteringizdagi
+      ko‘p tanlash imkoniyatidan foydalaning. Test tanlamasangiz,
+      barcha testlar hisobga olinadi.
+    </p>
+
+    <label class="filter-label">Boshlanish sanasi:</label>
+    <input id="rankingStart" type="date">
+
+    <label class="filter-label">Tugash sanasi:</label>
+    <input id="rankingEnd" type="date">
+
+    <button type="button" id="calculateRanking">
+      Reytingni hisoblash
+    </button>
+
+    <p id="rankingStatus"></p>
+    <div id="rankingResults"></div>
+
+    <div id="awardSection" class="ranking-actions hidden">
+      <p id="awardSummary"></p>
+      <button type="button" id="awardCoins">
+        EcoCoin berish
+      </button>
+      <p class="small-note">
+        Coinlar faqat o‘qituvchi tasdiqlagandan keyin beriladi.
+      </p>
+    </div>
   </section>
 
   <section class="card">
@@ -131,8 +200,12 @@ let results = [];
 let tests = [];
 let books = [];
 
+let currentRanking = [];
+let rankingAwarded = false;
+
 function showError(element, error) {
   element.textContent = "Xatolik: " + error.message;
+  element.className = "error-text";
 }
 
 async function loadBooks() {
@@ -167,11 +240,14 @@ async function loadStudentsAndResults() {
       supabaseClient.from("Students")
         .select("id, full_name, student_code, class_name")
         .order("full_name"),
+
       supabaseClient.from("Results")
         .select("id, student_id, test_id, score, percentage, completed_at")
         .order("completed_at", { ascending: false }),
+
       supabaseClient.from("tests")
         .select("id, title, book_id"),
+
       supabaseClient.from("books")
         .select("id, title")
     ]);
@@ -203,6 +279,24 @@ async function loadStudentsAndResults() {
 
   renderStudents();
   renderOverallStats();
+  renderRankingTestOptions();
+}
+
+function renderRankingTestOptions() {
+  const select = document.getElementById("rankingTests");
+  select.innerHTML = "";
+
+  if (tests.length === 0) {
+    select.innerHTML = '<option value="">Testlar mavjud emas</option>';
+    return;
+  }
+
+  tests.forEach(test => {
+    const option = document.createElement("option");
+    option.value = test.id;
+    option.textContent = test.title;
+    select.appendChild(option);
+  });
 }
 
 function getStudentResults(studentId) {
@@ -236,6 +330,7 @@ function renderStudents() {
 
   filtered.forEach(student => {
     const studentResults = getStudentResults(student.id);
+
     const average = studentResults.length
       ? studentResults.reduce((sum, item) =>
           sum + Number(item.percentage || 0), 0) / studentResults.length
@@ -270,6 +365,7 @@ function showStudentStats(student) {
   const content = document.getElementById("statsContent");
 
   const studentResults = getStudentResults(student.id);
+
   const average = studentResults.length
     ? studentResults.reduce((sum, item) =>
         sum + Number(item.percentage || 0), 0) / studentResults.length
@@ -337,13 +433,7 @@ function renderOverallStats() {
     " | Umumiy o‘rtacha natija: " + average.toFixed(1) + "%";
 }
 
-document.getElementById("studentSearch")
-  .addEventListener("input", renderStudents);
-
-document.getElementById("closeStats").addEventListener("click", () => {
-  document.getElementById("studentStats").classList.add("hidden");
-});
-
+// KITOB QO‘SHISH
 document.getElementById("addBook").addEventListener("click", async () => {
   const title = document.getElementById("bookTitle").value.trim();
   const author = document.getElementById("bookAuthor").value.trim();
@@ -374,6 +464,7 @@ document.getElementById("addBook").addEventListener("click", async () => {
   await loadBooks();
 });
 
+// SAVOL QO‘SHISH
 document.getElementById("addQuestion").addEventListener("click", () => {
   const question = document.getElementById("questionText").value.trim();
 
@@ -393,7 +484,13 @@ document.getElementById("addQuestion").addEventListener("click", () => {
     return;
   }
 
-  questions.push({ question, options, answer });
+  // correctAnswer nomi yangi book.html bilan mos bo‘lishi uchun
+  questions.push({
+    question,
+    options,
+    correctAnswer: answer
+  });
+
   questionCount.textContent = questions.length;
 
   const item = document.createElement("li");
@@ -401,12 +498,15 @@ document.getElementById("addQuestion").addEventListener("click", () => {
   questionList.appendChild(item);
 
   document.getElementById("questionText").value = "";
+
   ["optionA", "optionB", "optionC", "optionD"].forEach(id => {
     document.getElementById(id).value = "";
   });
+
   document.getElementById("correctAnswer").value = "0";
 });
 
+// TEST SAQLASH
 document.getElementById("createTest").addEventListener("click", async () => {
   const bookId = bookSelect.value;
   const title = document.getElementById("testTitle").value.trim();
@@ -441,13 +541,154 @@ document.getElementById("createTest").addEventListener("click", async () => {
   statusText.textContent = "Test muvaffaqiyatli saqlandi!";
   document.getElementById("testTitle").value = "";
   document.getElementById("deadline").value = "";
+
   questions = [];
   questionList.innerHTML = "";
   questionCount.textContent = "0";
+
+  const { data: updatedTests } = await supabaseClient
+    .from("tests")
+    .select("id, title, book_id");
+
+  if (updatedTests) {
+    tests = updatedTests;
+    renderRankingTestOptions();
+  }
 });
 
-loadBooks();
-loadStudentsAndResults();
-</script>
-</body>
-</html>
+// REYTINGNI HISOBLASH
+document.getElementById("calculateRanking")
+  .addEventListener("click", async () => {
+    const status = document.getElementById("rankingStatus");
+    const output = document.getElementById("rankingResults");
+    const awardSection = document.getElementById("awardSection");
+
+    const selectedTests = Array.from(
+      document.getElementById("rankingTests").selectedOptions
+    )
+      .map(option => Number(option.value))
+      .filter(id => Number.isFinite(id) && id > 0);
+
+    const startValue = document.getElementById("rankingStart").value;
+    const endValue = document.getElementById("rankingEnd").value;
+
+    if (startValue && endValue && startValue > endValue) {
+      status.textContent = "Boshlanish sanasi tugash sanasidan keyin bo‘lishi mumkin emas.";
+      return;
+    }
+
+    const startDate = startValue
+      ? new Date(startValue + "T00:00:00").toISOString()
+      : null;
+
+    // Tugash sanasini ham to‘liq qamrab olish uchun keyingi kun boshlanishi
+    const endDate = endValue
+      ? new Date(
+          new Date(endValue + "T00:00:00").getTime() + 86400000
+        ).toISOString()
+      : null;
+
+    status.textContent = "Reyting hisoblanmoqda...";
+    output.innerHTML = "";
+    awardSection.classList.add("hidden");
+    currentRanking = [];
+    rankingAwarded = false;
+
+    const { data, error } = await supabaseClient.rpc(
+      "get_teacher_ranking",
+      {
+        p_test_ids: selectedTests.length ? selectedTests : null,
+        p_start: startDate,
+        p_end: endDate
+      }
+    );
+
+    if (error) {
+      showError(status, error);
+      return;
+    }
+
+    currentRanking = data || [];
+
+    if (currentRanking.length === 0) {
+      status.textContent = "Tanlangan shartlar bo‘yicha natijalar topilmadi.";
+      return;
+    }
+
+    status.textContent =
+      "Reyting tayyor! " + currentRanking.length + " ta o‘quvchi topildi.";
+
+    currentRanking.forEach(student => {
+      const item = document.createElement("div");
+      item.className = "ranking-item";
+
+      const left = document.createElement("div");
+
+      const rank = document.createElement("div");
+      rank.className = "rank-number";
+      rank.textContent = student.rank_position + "-o‘rin";
+
+      const name = document.createElement("p");
+      name.textContent =
+        student.full_name + " (" + (student.class_name || "Sinf ko‘rsatilmagan") + ")";
+
+      const details = document.createElement("p");
+      details.className = "muted";
+      details.textContent =
+        "O‘rtacha: " +
+        Number(student.average_percentage).toFixed(1) +
+        "% | Testlar: " + student.tests_count;
+
+      left.append(rank, name, details);
+
+      const right = document.createElement("div");
+      right.className = "coin-text";
+      right.textContent =
+        "🪙 " + student.suggested_eco_coin + " EcoCoin";
+
+      item.append(left, right);
+      output.appendChild(item);
+    });
+
+    const paidCandidates = currentRanking.filter(
+      student => Number(student.suggested_eco_coin) > 0
+    );
+
+    if (paidCandidates.length > 0) {
+      document.getElementById("awardSummary").textContent =
+        paidCandidates.length +
+        " nafar o‘quvchiga jami " +
+        paidCandidates.reduce(
+          (sum, student) => sum + Number(student.suggested_eco_coin), 0
+        ) +
+        " EcoCoin beriladi.";
+
+      awardSection.classList.remove("hidden");
+    } else {
+      status.textContent += " Bu reytingda beriladigan EcoCoin yo‘q.";
+    }
+  });
+
+// ECOCOIN BERISH
+document.getElementById("awardCoins")
+  .addEventListener("click", async () => {
+    const button = document.getElementById("awardCoins");
+    const status = document.getElementById("rankingStatus");
+
+    if (rankingAwarded || currentRanking.length === 0) {
+      return;
+    }
+
+    const awards = currentRanking
+      .filter(student => Number(student.suggested_eco_coin) > 0)
+      .map(student => ({
+        student_id: Number(student.student_id),
+        amount: Number(student.suggested_eco_coin)
+      }));
+
+    if (awards.length === 0) {
+      status.textContent = "EcoCoin berish uchun o‘quvchi mavjud emas.";
+      return;
+    }
+
+ 
