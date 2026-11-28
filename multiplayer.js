@@ -7,7 +7,8 @@ const mp = {
   questionIndex: 0,
   answered: false,
   timer: null,
-  resultsLoaded: false
+  resultsLoaded: false,
+  readyUpdating: false
 };
 
 const mpEl = id => document.getElementById(id);
@@ -132,6 +133,7 @@ async function mpOpenRoom(roomId) {
   mp.questions = [];
   mp.answered = false;
   mp.resultsLoaded = false;
+  mp.readyUpdating = false;
 
   mpEl("roomPanel").hidden = false;
   mpEl("gamePanel").hidden = true;
@@ -204,17 +206,30 @@ function mpRenderPlayers(players) {
     item.textContent =
       player.full_name +
       " — " +
-      (player.is_ready ? "Tayyor" : "Tayyor emas") +
+      (player.is_ready ? "✓ TAYYOR" : "Tayyor emas") +
       " — " +
       player.score +
       " ball";
 
+    if (player.is_ready) {
+      item.style.fontWeight = "bold";
+    }
+
     container.appendChild(item);
   });
+
+  const me = players.find(
+    p => String(p.student_id) === String(mp.studentId)
+  );
+
+  if (me && !mp.readyUpdating && mp.room?.status === "waiting") {
+    mpEl("readyButton").textContent =
+      me.is_ready ? "✓ Tayyor" : "Tayyor";
+  }
 }
 
 async function mpToggleReady() {
-  if (!mp.room) return;
+  if (!mp.room || mp.readyUpdating) return;
 
   const me = (mp.room.players || []).find(
     p => String(p.student_id) === String(mp.studentId)
@@ -222,22 +237,46 @@ async function mpToggleReady() {
 
   if (!me) return;
 
-  mpEl("readyButton").disabled = true;
+  const newReady = !me.is_ready;
 
-  const { error } = await supabaseClient.rpc(
+  mp.readyUpdating = true;
+  mpEl("readyButton").disabled = true;
+  mpEl("readyButton").textContent =
+    newReady ? "✓ Tayyor" : "Tayyor emas";
+
+  const { data, error } = await supabaseClient.rpc(
     "set_room_ready",
     {
       p_room_id: mp.roomId,
-      p_ready: !me.is_ready
+      p_ready: newReady
     }
   );
 
-  mpEl("readyButton").disabled = false;
-
   if (error) {
+    mp.readyUpdating = false;
+    mpEl("readyButton").disabled = false;
+    mpEl("readyButton").textContent = "Tayyor";
     alert(error.message);
+    await mpRefreshRoom();
     return;
   }
+
+  // Server tasdiqlagan holatni mahalliy ekranda saqlaymiz.
+  if (mp.room && mp.room.players) {
+    const myPlayer = mp.room.players.find(
+      p => String(p.student_id) === String(mp.studentId)
+    );
+
+    if (myPlayer) {
+      myPlayer.is_ready = newReady;
+    }
+  }
+
+  mpEl("readyButton").textContent =
+    newReady ? "✓ Tayyor" : "Tayyor";
+
+  mp.readyUpdating = false;
+  mpEl("readyButton").disabled = false;
 
   await mpRefreshRoom();
 }
