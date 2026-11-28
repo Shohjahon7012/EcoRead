@@ -19,7 +19,19 @@
 
   <section class="card">
     <h2>Xush kelibsiz!</h2>
-    <p>Bu yerda kitoblaringiz, testlaringiz va natijalaringiz ko‘rinadi.</p>
+    <p>EcoRead o‘quvchi kabinetiga xush kelibsiz. Bu yerda o‘qish, testlar, natijalar va yutuqlaringizni kuzatishingiz mumkin.</p>
+  </section>
+
+  <section class="card">
+    <h2>📚 Kutubxona</h2>
+    <p>Elektron kutubxonamizdan kitoblarni toping, ularning ma’lumotlarini ko‘ring va o‘qishni boshlang.</p>
+    <a href="books.html">Kutubxonani ochish →</a>
+  </section>
+
+  <section class="card">
+    <h2>📝 Testlar</h2>
+    <p>Kitoblarni o‘qib, ularga biriktirilgan testlarni bajaring va bilimlaringizni sinang.</p>
+    <a href="books.html">Testlarga o‘tish →</a>
   </section>
 
   <section class="card">
@@ -27,18 +39,6 @@
     <div id="notificationsList">
       Bildirishnomalar yuklanmoqda...
     </div>
-  </section>
-
-  <section class="card">
-    <h2>📚 Kitoblar</h2>
-    <p>O‘qish uchun belgilangan kitoblarni ko‘ring.</p>
-    <a href="books.html">Kitoblarni ko‘rish</a>
-  </section>
-
-  <section class="card">
-    <h2>📝 Testlar</h2>
-    <p>Kitobni tanlang va unga biriktirilgan testni bajaring.</p>
-    <a href="books.html">Testlarga o‘tish</a>
   </section>
 
   <section class="card">
@@ -98,9 +98,7 @@
     const container = document.getElementById("notificationsList");
 
     try {
-      if (!currentStudentId) {
-        await getCurrentStudent();
-      }
+      if (!currentStudentId) await getCurrentStudent();
 
       const { data, error } = await supabaseClient
         .from("Notifications")
@@ -197,9 +195,7 @@
     const container = document.getElementById("myResults");
 
     try {
-      if (!currentStudentId) {
-        await getCurrentStudent();
-      }
+      if (!currentStudentId) await getCurrentStudent();
 
       const { data: results, error: resultsError } =
         await supabaseClient
@@ -239,7 +235,6 @@
           .in("id", bookIds);
 
         if (error) throw error;
-
         books = data || [];
       }
 
@@ -265,12 +260,10 @@
           "Kitob: " + (book?.title || "Noma’lum");
 
         const score = document.createElement("p");
-        score.textContent =
-          "To‘g‘ri javoblar: " + result.score;
+        score.textContent = "To‘g‘ri javoblar: " + result.score;
 
         const percentage = document.createElement("p");
-        percentage.textContent =
-          "Natija: " + result.percentage + "%";
+        percentage.textContent = "Natija: " + result.percentage + "%";
 
         const date = document.createElement("p");
         date.textContent = "Topshirilgan vaqt: " +
