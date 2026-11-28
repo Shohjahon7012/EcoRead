@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>EcoRead — Kitoblar</title>
+  <title>EcoRead — Kutubxona</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -16,6 +16,22 @@
     }
     header { text-align: center; margin-bottom: 30px; }
     h1 { color: #176b45; }
+    .filters {
+      max-width: 900px;
+      margin: 0 auto 25px;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    input, select {
+      flex: 1;
+      min-width: 200px;
+      padding: 13px;
+      border: 1px solid #cbded1;
+      border-radius: 9px;
+      font-size: 15px;
+      background: white;
+    }
     #books {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
@@ -43,8 +59,16 @@
 <body>
   <header>
     <h1>EcoRead kutubxonasi</h1>
-    <p>O‘zingizga yoqqan kitobni tanlang</p>
+    <p>O‘zingizga yoqqan kitobni toping</p>
   </header>
+
+  <section class="filters">
+    <input id="search" type="search"
+      placeholder="Kitob nomi yoki kitob muallifi...">
+    <select id="category">
+      <option value="">Barcha kategoriyalar</option>
+    </select>
+  </section>
 
   <p id="status">Kitoblar yuklanmoqda...</p>
   <main id="books"></main>
@@ -54,37 +78,7 @@
   <script src="script.js"></script>
 
   <script>
-    async function loadBooks() {
-      const container = document.getElementById("books");
-      const status = document.getElementById("status");
-
-      try {
-        const { data, error } = await supabaseClient
-          .from("books")
-          .select("id, title, author, category, description, cover_url");
-
-        if (error) throw error;
-
-        if (!data || data.length === 0) {
-          status.textContent = "Hozircha kutubxonada kitoblar yo‘q.";
-          return;
-        }
-
-        status.textContent = data.length + " ta kitob topildi.";
-
-        container.innerHTML = data.map(book => `
-          <article class="book">
-            ${book.cover_url ? `<img src="${book.cover_url}" alt="Kitob muqovasi">` : ""}
-            <h3>${escapeHTML(book.title)}</h3>
-            <p><strong>Muallif:</strong> ${escapeHTML(book.author)}</p>
-            <p class="category">${escapeHTML(book.category)}</p>
-            <p>${escapeHTML(book.description)}</p>
-          </article>
-        `).join("");
-      } catch (error) {
-        status.textContent = "Xatolik: " + error.message;
-      }
-    }
+    let allBooks = [];
 
     function escapeHTML(value) {
       return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -95,6 +89,73 @@
         "'": "&#39;"
       })[char]);
     }
+
+    function displayBooks() {
+      const search = document.getElementById("search").value.toLowerCase().trim();
+      const category = document.getElementById("category").value;
+
+      const filtered = allBooks.filter(book => {
+        const matchesSearch =
+          (book.title || "").toLowerCase().includes(search) ||
+          (book.author || "").toLowerCase().includes(search);
+
+        const matchesCategory =
+          !category || book.category === category;
+
+        return matchesSearch && matchesCategory;
+      });
+
+      const container = document.getElementById("books");
+      const status = document.getElementById("status");
+
+      status.textContent = filtered.length
+        ? filtered.length + " ta kitob topildi."
+        : "Kitob topilmadi.";
+
+      container.innerHTML = filtered.map(book => `
+        <article class="book">
+          ${book.cover_url ? `<img src="${escapeHTML(book.cover_url)}" alt="Kitob muqovasi">` : ""}
+          <h3>${escapeHTML(book.title)}</h3>
+          <p><strong>Muallif:</strong> ${escapeHTML(book.author)}</p>
+          <p class="category">${escapeHTML(book.category)}</p>
+          <p>${escapeHTML(book.description)}</p>
+        </article>
+      `).join("");
+    }
+
+    async function loadBooks() {
+      const status = document.getElementById("status");
+
+      try {
+        const { data, error } = await supabaseClient
+          .from("books")
+          .select("id, title, author, category, description, cover_url");
+
+        if (error) throw error;
+
+        allBooks = data || [];
+
+        const categories = [...new Set(
+          allBooks.map(book => book.category).filter(Boolean)
+        )].sort();
+
+        const select = document.getElementById("category");
+
+        categories.forEach(category => {
+          const option = document.createElement("option");
+          option.value = category;
+          option.textContent = category;
+          select.appendChild(option);
+        });
+
+        displayBooks();
+      } catch (error) {
+        status.textContent = "Xatolik: " + error.message;
+      }
+    }
+
+    document.getElementById("search").addEventListener("input", displayBooks);
+    document.getElementById("category").addEventListener("change", displayBooks);
 
     loadBooks();
   </script>
