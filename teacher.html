@@ -36,6 +36,11 @@
   </style>
 </head>
 <body>
+  <script>
+if (sessionStorage.getItem("userRole") !== "teacher") {
+  location.href = "login.html";
+}
+  </script>
   <header>
     <h1>EcoRead</h1>
     <p>O‘qituvchi boshqaruv paneli</p>
