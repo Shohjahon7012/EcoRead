@@ -4,137 +4,663 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>EcoRead — O‘quvchi kabineti</title>
+  <title>EcoRead — Dashboard</title>
   <link rel="stylesheet" href="style.css">
 
   <style>
-    .dashboard-container {
-      max-width: 1000px;
-      margin: 30px auto;
-      padding: 20px;
+    :root {
+      --dash-green: #176b4b;
+      --dash-dark: #123c2c;
+      --dash-bg: #f4f7f5;
+      --dash-card: #ffffff;
+      --dash-muted: #718078;
+      --dash-border: #e5ece8;
     }
 
-    .dashboard-grid {
+    body {
+      background: var(--dash-bg);
+      margin: 0;
+      color: #1d3028;
+      font-family: Inter, Arial, sans-serif;
+    }
+
+    body > header {
+      display: none;
+    }
+
+    .dash-layout {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-      gap: 18px;
-      margin: 25px 0;
+      grid-template-columns: 245px minmax(0, 1fr);
+      min-height: 100vh;
     }
 
-    .dashboard-card {
-      background: white;
-      padding: 22px;
-      border-radius: 14px;
-      box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+    .dash-sidebar {
+      background: #fff;
+      border-right: 1px solid var(--dash-border);
+      padding: 28px 18px;
+      display: flex;
+      flex-direction: column;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      box-sizing: border-box;
     }
 
-    .dashboard-card h2 {
-      margin-top: 0;
+    .dash-brand {
+      padding: 0 12px 28px;
+      font-size: 25px;
+      font-weight: 800;
+      color: var(--dash-green);
+      letter-spacing: -1px;
     }
 
-    .dashboard-card a {
-      display: inline-block;
-      margin-top: 12px;
+    .dash-brand span {
+      color: #a5c8b5;
+    }
+
+    .dash-nav-label {
+      font-size: 11px;
+      color: #9aa8a0;
+      font-weight: 700;
+      letter-spacing: 1px;
+      padding: 12px;
+      text-transform: uppercase;
+    }
+
+    .dash-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .dash-nav a {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      color: #64736b;
+      font-size: 14px;
+      font-weight: 600;
       text-decoration: none;
+      transition: 0.2s;
+    }
+
+    .dash-nav a:hover {
+      background: #f0f7f3;
+      color: var(--dash-green);
+    }
+
+    .dash-nav a.active {
+      background: #eaf5ef;
+      color: var(--dash-green);
+    }
+
+    .nav-icon {
+      width: 24px;
+      text-align: center;
+      font-size: 18px;
+    }
+
+    .dash-sidebar-bottom {
+      margin-top: auto;
+      padding-top: 20px;
+    }
+
+    .dash-main {
+      min-width: 0;
+      padding: 28px 34px;
+    }
+
+    .dash-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+
+    .dash-topbar-title h1 {
+      font-size: 23px;
+      margin: 0;
+      color: var(--dash-dark);
+    }
+
+    .dash-topbar-title p {
+      margin: 6px 0 0;
+      font-size: 13px;
+      color: var(--dash-muted);
+    }
+
+    .dash-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .notification-wrapper {
+      position: relative;
+    }
+
+    .notification-toggle {
+      width: 43px;
+      height: 43px;
+      background: white;
+      border: 1px solid var(--dash-border);
+      border-radius: 14px;
+      cursor: pointer;
+      font-size: 19px;
+      position: relative;
+    }
+
+    .notification-badge {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      background: #e34b4b;
+      color: white;
+      border-radius: 50%;
+      width: 19px;
+      height: 19px;
+      font-size: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       font-weight: bold;
     }
 
-    .notification-item,
-    .result-item {
-      background: #f5f7fa;
+    .notification-badge.hidden {
+      display: none;
+    }
+
+    .notification-dropdown {
+      position: absolute;
+      top: 55px;
+      right: 0;
+      width: min(350px, calc(100vw - 35px));
+      max-height: 430px;
+      overflow-y: auto;
+      background: white;
+      border: 1px solid var(--dash-border);
+      border-radius: 17px;
+      box-shadow: 0 15px 45px rgba(20, 50, 35, 0.14);
+      padding: 18px;
+      z-index: 100;
+      display: none;
+    }
+
+    .notification-dropdown.open {
+      display: block;
+    }
+
+    .notification-dropdown h3 {
+      margin: 0 0 14px;
+      font-size: 16px;
+    }
+
+    .notification-item {
       padding: 14px;
-      margin: 10px 0;
-      border-radius: 10px;
+      background: #f7faf8;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      border: 1px solid #edf1ee;
+    }
+
+    .notification-item h3 {
+      font-size: 14px;
+      margin: 0 0 7px;
+    }
+
+    .notification-item p {
+      font-size: 13px;
+      margin: 6px 0;
+      line-height: 1.5;
+    }
+
+    .notification-item small {
+      color: #849189;
+      font-size: 11px;
     }
 
     .notification-item button {
       margin-top: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+      border: none;
+      background: #e4f3eb;
+      color: var(--dash-green);
+      border-radius: 9px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .dash-avatar {
+      width: 43px;
+      height: 43px;
+      border-radius: 14px;
+      background: #e8f4ed;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--dash-green);
+      font-weight: 800;
+      font-size: 16px;
+    }
+
+    .welcome-banner {
+      background: linear-gradient(120deg, #124b36, #21845b);
+      color: white;
+      border-radius: 23px;
+      padding: 32px;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 25px;
+    }
+
+    .welcome-banner:after {
+      content: "";
+      position: absolute;
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.07);
+      right: -80px;
+      top: -100px;
+    }
+
+    .welcome-banner h2 {
+      font-size: 27px;
+      margin: 0 0 10px;
+      color: white;
+    }
+
+    .welcome-banner p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.7;
+      color: #e1f1e8;
+      max-width: 520px;
+    }
+
+    .welcome-tag {
+      display: inline-block;
+      padding: 7px 12px;
+      background: rgba(255,255,255,0.12);
+      border-radius: 30px;
+      font-size: 12px;
+      margin-bottom: 15px;
+    }
+
+    .dash-section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      margin: 28px 0 16px;
+    }
+
+    .dash-section-title h2 {
+      margin: 0;
+      font-size: 19px;
+      color: var(--dash-dark);
+    }
+
+    .dash-shortcuts {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .dash-shortcut {
+      background: white;
+      border: 1px solid var(--dash-border);
+      border-radius: 18px;
+      padding: 22px;
+      text-decoration: none;
+      color: inherit;
+      transition: 0.2s;
+      display: flex;
+      flex-direction: column;
+      min-height: 155px;
+    }
+
+    .dash-shortcut:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 24px rgba(22, 70, 48, 0.08);
+      border-color: #c4dfd0;
+    }
+
+    .shortcut-icon {
+      width: 43px;
+      height: 43px;
+      border-radius: 13px;
+      background: #eaf5ef;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 21px;
+      margin-bottom: 15px;
+    }
+
+    .dash-shortcut h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+    }
+
+    .dash-shortcut p {
+      color: var(--dash-muted);
+      font-size: 12px;
+      line-height: 1.6;
+      margin: 0;
+    }
+
+    .dash-shortcut .shortcut-arrow {
+      margin-top: auto;
+      padding-top: 14px;
+      color: var(--dash-green);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .dash-info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-top: 25px;
+    }
+
+    .dash-panel {
+      background: white;
+      border: 1px solid var(--dash-border);
+      border-radius: 18px;
+      padding: 22px;
+      min-width: 0;
+    }
+
+    .dash-panel h2 {
+      font-size: 17px;
+      margin: 0 0 18px;
+    }
+
+    .coin-panel {
+      background: linear-gradient(135deg, #fff, #f1f8f4);
     }
 
     #ecoCoins {
-      font-size: 28px;
-      font-weight: bold;
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--dash-green);
+      margin: 0;
+    }
+
+    .result-item {
+      background: #f7faf8;
+      border: 1px solid #edf1ee;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+
+    .result-item h3 {
+      font-size: 14px;
+      margin: 0 0 8px;
+    }
+
+    .result-item p {
+      font-size: 13px;
+      margin: 5px 0;
+      color: #64736b;
+    }
+
+    .result-item small {
+      font-size: 11px;
+      color: #849189;
+    }
+
+    .dash-message {
+      color: #7b8981;
+      font-size: 13px;
     }
 
     .logout-button {
-      margin-top: 20px;
-      background: #d9534f;
-      color: white;
-      border: none;
-      padding: 12px 22px;
-      border-radius: 8px;
+      width: 100%;
+      border: 1px solid #f1dada;
+      background: #fff5f5;
+      color: #bb4444;
+      padding: 12px;
+      border-radius: 12px;
       cursor: pointer;
+      font-weight: 700;
+      font-size: 13px;
     }
 
-    .dashboard-message {
-      color: #666;
+    .logout-button:hover {
+      background: #ffeaea;
+    }
+
+    @media(max-width: 1050px) {
+      .dash-layout {
+        grid-template-columns: 210px minmax(0, 1fr);
+      }
+
+      .dash-main {
+        padding: 25px;
+      }
+
+      .dash-shortcuts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media(max-width: 700px) {
+      .dash-layout {
+        display: block;
+      }
+
+      .dash-sidebar {
+        position: relative;
+        height: auto;
+        padding: 15px;
+        border-right: none;
+        border-bottom: 1px solid var(--dash-border);
+      }
+
+      .dash-brand {
+        padding: 0 5px 15px;
+      }
+
+      .dash-nav-label,
+      .dash-sidebar-bottom {
+        display: none;
+      }
+
+      .dash-nav {
+        flex-direction: row;
+        overflow-x: auto;
+        gap: 7px;
+        padding-bottom: 5px;
+      }
+
+      .dash-nav a {
+        white-space: nowrap;
+        padding: 10px 12px;
+        font-size: 12px;
+      }
+
+      .nav-icon {
+        width: auto;
+      }
+
+      .dash-main {
+        padding: 18px;
+      }
+
+      .dash-topbar-title h1 {
+        font-size: 19px;
+      }
+
+      .welcome-banner {
+        padding: 24px;
+      }
+
+      .welcome-banner h2 {
+        font-size: 23px;
+      }
+
+      .dash-shortcuts {
+        grid-template-columns: 1fr;
+      }
+
+      .dash-info-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .dash-shortcut {
+        min-height: 130px;
+      }
     }
   </style>
 </head>
 
 <body>
 
-<header>
-  <h1>EcoRead</h1>
-  <p>O‘quvchi kabineti</p>
-</header>
+<div class="dash-layout">
 
-<main class="dashboard-container">
+  <!-- SIDEBAR -->
+  <aside class="dash-sidebar">
+    <div class="dash-brand">Eco<span>Read</span></div>
 
-  <section class="dashboard-card">
-    <h2>Assalomu alaykum!</h2>
-    <p id="studentName">O‘quvchi ma’lumotlari yuklanmoqda...</p>
-    <p class="dashboard-message">
-      EcoRead platformasiga xush kelibsiz!
-    </p>
-  </section>
+    <div class="dash-nav-label">ASOSIY MENYU</div>
 
-  <section class="dashboard-grid">
+    <nav class="dash-nav">
+      <a href="dashboard.html" class="active">
+        <span class="nav-icon">⌂</span> Bosh sahifa
+      </a>
 
-    <div class="dashboard-card">
-      <h2>📚 Kutubxona</h2>
-      <p>Elektron kitoblarni ko‘ring va o‘qishni boshlang.</p>
-      <a href="books.html">Kutubxonani ochish →</a>
+      <a href="books.html">
+        <span class="nav-icon">📚</span> Kitoblar
+      </a>
+
+      <a href="quiz.html">
+        <span class="nav-icon">📝</span> Testlar
+      </a>
+
+      <a href="challenges.html">
+        <span class="nav-icon">🎮</span> Multiplayer
+      </a>
+
+      <a href="leaderboard.html">
+        <span class="nav-icon">🏆</span> Reyting
+      </a>
+    </nav>
+
+    <div class="dash-sidebar-bottom">
+      <button class="logout-button" onclick="logout()">
+        ↪ Hisobdan chiqish
+      </button>
+    </div>
+  </aside>
+
+
+  <!-- MAIN -->
+  <main class="dash-main">
+
+    <!-- TOP BAR -->
+    <div class="dash-topbar">
+      <div class="dash-topbar-title">
+        <h1>O‘quvchi paneli</h1>
+        <p>EcoRead platformasi</p>
+      </div>
+
+      <div class="dash-top-actions">
+
+        <div class="notification-wrapper">
+          <button class="notification-toggle" id="notificationToggle"
+                  aria-label="Bildirishnomalar">
+            🔔
+            <span class="notification-badge hidden"
+                  id="notificationBadge">0</span>
+          </button>
+
+          <div class="notification-dropdown" id="notificationDropdown">
+            <h3>Bildirishnomalar</h3>
+            <div id="notificationsList">Yuklanmoqda...</div>
+          </div>
+        </div>
+
+        <div class="dash-avatar" id="studentAvatar">E</div>
+      </div>
     </div>
 
-    <div class="dashboard-card">
-      <h2>📝 Testlar</h2>
-      <p>Kitoblar bo‘yicha testlarni ishlang.</p>
-      <a href="books.html">Testlarga o‘tish →</a>
+
+    <!-- WELCOME -->
+    <section class="welcome-banner">
+      <div class="welcome-tag">📖 Bilim sari bir qadam</div>
+      <h2>Assalomu alaykum!</h2>
+      <p id="studentName">O‘quvchi ma’lumotlari yuklanmoqda...</p>
+      <p style="margin-top:10px">
+        EcoRead platformasiga xush kelibsiz!
+        O‘zingizga kerakli bo‘limni tanlang va bilimlaringizni oshiring.
+      </p>
+    </section>
+
+
+    <!-- SHORTCUTS -->
+    <div class="dash-section-title">
+      <h2>Bo‘limlar</h2>
     </div>
 
-    <div class="dashboard-card">
-      <h2>🎮 Multiplayer — Xonalar</h2>
-      <p>Do‘stlaringiz bilan bellashing, xona yarating yoki mavjud xonaga qo‘shiling.</p>
-      <a href="challenges.html">Xonalar bo‘limiga o‘tish →</a>
-    </div>
+    <section class="dash-shortcuts">
 
-  </section>
+      <a href="books.html" class="dash-shortcut">
+        <div class="shortcut-icon">📚</div>
+        <h3>Kitoblar</h3>
+        <p>Kitoblar bo‘yicha testlarni mustaqil ishlang.</p>
+        <div class="shortcut-arrow">Kitoblarni ochish →</div>
+      </a>
 
-  <section class="dashboard-card">
-    <h2>🔔 Bildirishnomalar</h2>
-    <div id="notificationsList">
-      Yuklanmoqda...
-    </div>
-  </section>
+      <a href="quiz.html" class="dash-shortcut">
+        <div class="shortcut-icon">📝</div>
+        <h3>Testlar</h3>
+        <p>O‘qituvchi tomonidan yaratilgan testlar.</p>
+        <div class="shortcut-arrow">Testlarga o‘tish →</div>
+      </a>
 
-  <section class="dashboard-card">
-    <h2>📊 Mening natijalarim</h2>
-    <div id="myResults">
-      Natijalar yuklanmoqda...
-    </div>
-  </section>
+      <a href="challenges.html" class="dash-shortcut">
+        <div class="shortcut-icon">🎮</div>
+        <h3>Multiplayer</h3>
+        <p>Xona yarating, qo‘shiling va jamoaviy bellashing.</p>
+        <div class="shortcut-arrow">Bellashuvga kirish →</div>
+      </a>
 
-  <section class="dashboard-card">
-    <h2>🪙 Mening EcoCoin balansim</h2>
-    <p id="ecoCoins">Yuklanmoqda...</p>
-  </section>
+      <a href="leaderboard.html" class="dash-shortcut">
+        <div class="shortcut-icon">🏆</div>
+        <h3>Reyting</h3>
+        <p>O‘quvchilar reytingini ko‘ring.</p>
+        <div class="shortcut-arrow">Reytingni ko‘rish →</div>
+      </a>
 
-  <button class="logout-button" onclick="logout()">
-    Hisobdan chiqish
-  </button>
+    </section>
 
-</main>
+
+    <!-- INFO PANELS -->
+    <section class="dash-info-grid">
+
+      <div class="dash-panel coin-panel">
+        <h2>🪙 EcoCoin balansim</h2>
+        <p id="ecoCoins">Yuklanmoqda...</p>
+      </div>
+
+      <div class="dash-panel">
+        <h2>📊 Mening natijalarim</h2>
+        <div id="myResults">Natijalar yuklanmoqda...</div>
+      </div>
+
+    </section>
+
+  </main>
+</div>
+
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
@@ -166,11 +692,14 @@ async function getCurrentStudent() {
   document.getElementById("studentName").textContent =
     student.full_name;
 
+  document.getElementById("studentAvatar").textContent =
+    (student.full_name || "E").charAt(0).toUpperCase();
+
   return student;
 }
 
 
-// ECOCOIN BALANSI
+// ECOCOIN
 async function loadMyEcoCoins() {
   const element = document.getElementById("ecoCoins");
 
@@ -247,8 +776,7 @@ async function loadMyResults(student) {
     title.textContent = test ? test.title : "Test";
 
     const percentage = document.createElement("p");
-    percentage.textContent =
-      "Natija: " + result.percentage + "%";
+    percentage.textContent = "Natija: " + result.percentage + "%";
 
     const score = document.createElement("p");
     score.textContent = "Ball: " + result.score;
@@ -267,6 +795,7 @@ async function loadMyResults(student) {
 // BILDIRISHNOMALAR
 async function loadNotifications(student) {
   const container = document.getElementById("notificationsList");
+  const badge = document.getElementById("notificationBadge");
 
   const { data: notifications, error } = await supabaseClient
     .from("Notifications")
@@ -276,10 +805,14 @@ async function loadNotifications(student) {
 
   if (error) {
     console.error("Bildirishnoma xatoligi:", error);
-    container.textContent =
-      "Bildirishnomalarni yuklashda xatolik.";
+    container.textContent = "Bildirishnomalarni yuklashda xatolik.";
     return;
   }
+
+  const unreadCount = (notifications || []).filter(n => !n.is_read).length;
+
+  badge.textContent = unreadCount;
+  badge.classList.toggle("hidden", unreadCount === 0);
 
   if (!notifications || notifications.length === 0) {
     container.textContent = "Hozircha bildirishnomalar yo‘q.";
@@ -338,6 +871,21 @@ async function loadNotifications(student) {
     container.appendChild(item);
   });
 }
+
+
+// BILDIRISHNOMANI OCHISH/YOPISH
+const notificationToggle = document.getElementById("notificationToggle");
+const notificationDropdown = document.getElementById("notificationDropdown");
+
+notificationToggle.addEventListener("click", () => {
+  notificationDropdown.classList.toggle("open");
+});
+
+document.addEventListener("click", (event) => {
+  if (!event.target.closest(".notification-wrapper")) {
+    notificationDropdown.classList.remove("open");
+  }
+});
 
 
 // CHIQISH
